@@ -76,8 +76,8 @@ export const EX = {
     name: 'Explosive pull-ups', kind: 'bodyweight', tier: 'skill', group: 'costas',
     note: 'o mais alto possível, peito à barra',
     cues: [
-      'Começa parado, com os braços esticados: ombros para baixo, pernas juntas e pés um pouco à frente. Sem balanço.',
-      'Puxa com toda a força e sem parar, a levar a barra para a barriga: os cotovelos descem e acabam atrás do corpo, junto às costelas.',
+      'Começa parado, com os braços esticados e as mãos por cima da barra (nós dos dedos para cima): ombros para baixo, pernas juntas e pés um pouco à frente. Sem balanço.',
+      'Puxa com toda a força e sem parar, a levar a barra para a barriga: tenta «dobrar a barra», com os cotovelos à frente do corpo a apertar um para o outro.',
       'Ao subir, inclina o corpo todo para trás, para ser o peito a chegar à barra (não atires só a cabeça para trás).',
       'Desce controlado até aos braços esticados e faz a seguinte do zero. Se uma rep sair lenta ou mais baixa, a série acabou. Descansa 2 a 3 min entre séries.',
     ],
@@ -365,7 +365,7 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-export const APP_VERSION = '1.37.0';
+export const APP_VERSION = '1.37.1';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
