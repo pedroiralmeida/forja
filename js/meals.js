@@ -24,9 +24,9 @@ const OPTIONS = {
     { id: 'al-casa', text: 'O que houver em casa: 1 a 2 palmas da mão de carne ou peixe (por exemplo, 2 bifes de peru), um prato de arroz, massa ou batata, legumes e uma peça de fruta.', items: [['carne', 1], ['arroz', 1], ['brocolos', 1], ['pera', 1]], tip: 'Se houver pouca carne ou peixe, junta 2 ovos ou uma lata de atum. Se ficares com sono a seguir, come um pouco menos de arroz agora e reforça o lanche.' },
   ],
   lanche: [
+    { id: 'la-cavala', text: 'Pão com uma lata de cavala e uma pera.', items: [['pao', 1], ['cavala', 1], ['pera', 1]], needs: ['cavala'] },
     { id: 'la-atum', text: 'Pão com uma lata de atum e uma banana.', items: [['pao', 1], ['atum', 1], ['banana', 1]], needs: ['atum'] },
     { id: 'la-yopro', text: 'Um YoPro e uma banana.', items: [['yopro', 1], ['banana', 1]], needs: ['yopro'] },
-    { id: 'la-cavala', text: 'Pão com uma lata de cavala e uma pera.', items: [['pao', 1], ['cavala', 1], ['pera', 1]], needs: ['cavala'] },
     { id: 'la-sandes', text: 'Sandes de queijo e fiambre de peru e um punhado de amêndoas.', items: [['pao', 1], ['queijo', 1], ['fiambre_peru', 0.5], ['amendoas', 1]] },
     { id: 'la-aveia', text: 'Aveia com leite (300 ml) e uma colher de manteiga de amendoim. Boa 1 a 2 horas antes do treino.', items: [['leite', 1.2], ['aveia', 1], ['manteiga_amendoim', 1]], needs: ['oats', 'pb'] },
     { id: 'la-iogurte', text: 'Iogurte grego, um punhado de nozes ou amêndoas e uma peça de fruta.', items: [['iogurte_grego', 1], ['amendoas', 1], ['maca', 1]] },

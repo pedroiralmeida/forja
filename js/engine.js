@@ -1644,6 +1644,8 @@ export function stockSuggestions(iso = todayISO()) {
         : `A caminho: encomenda da ${p.store}${p.expected ? `, prevista para ${fmtDate(p.expected, { weekday: 'long', day: 'numeric', month: 'short' })}` : ''}.`,
     });
   }
+  // Lembrete fixo, a pedido do Pedro (29/11): nas latas de peixe, cavala em vez de atum por causa do ómega-3
+  out.push({ level: 'info', text: 'Latas de peixe: prefere cavala (ou sardinha) a atum. Têm muito mais ómega-3, por um pouco menos de proteína.' });
   const m = monthSpend(iso);
   if (m.budget > 0 && m.food > m.budget) out.push({ level: 'soft', text: `Este mês já gastaste ${fmtNum(m.food)} € em comida e suplementos, acima dos ${fmtNum(m.budget)} € que definiste.` });
   return out;
