@@ -126,7 +126,7 @@ export function setE1rm(exId, set, iso) {
 export function exerciseHistory(exId) {
   const out = [];
   for (const s of sessions().slice().reverse()) {
-    const entries = s.exercises.filter((e) => e.ex === exId);
+    const entries = s.exercises.filter((e) => e.ex === exId && !e.otherMachine);
     if (!entries.length) continue;
     let best = null; let bestSet = null; let maxReps = 0; let maxRepsSet = null; let volume = 0; let sets = 0; let maxW = null;
     for (const e of entries) {
@@ -601,7 +601,8 @@ function lastEntries(slotId, exId, { noDeload = true } = {}) {
   const out = [];
   for (const s of sessions()) {
     if (noDeload && s.deload) continue;
-    const e = s.exercises.find((x) => x.slotId === slotId && x.ex === exId && workSets(x).length);
+    // otherMachine: feito noutro ginásio ou noutra máquina, com pesos que não se comparam; não conta para a progressão
+    const e = s.exercises.find((x) => x.slotId === slotId && x.ex === exId && !x.otherMachine && workSets(x).length);
     if (e) out.push({ session: s, entry: e });
   }
   return out;
@@ -609,7 +610,7 @@ function lastEntries(slotId, exId, { noDeload = true } = {}) {
 
 export function lastForExercise(exId) {
   for (const s of sessions()) {
-    const e = s.exercises.find((x) => x.ex === exId && workSets(x).length);
+    const e = s.exercises.find((x) => x.ex === exId && !x.otherMachine && workSets(x).length);
     if (e) return { session: s, entry: e };
   }
   return null;
@@ -963,8 +964,11 @@ function buildDouble(slot, exId, deload) {
       note = `Da última vez foste ajustando o peso (${adjusted.map((x) => fmtNum(x)).join(' → ')} kg). Hoje começa nos ${fmtNum(lw)} kg em todas as séries, a RPE 8 a 9. Se passares das ${slot.max} reps longe do limite, sobe na série seguinte.`;
     } else {
       w = lw;
-      reps = Array.from({ length: slot.sets }, (_, i) => clamp((ws[i] ? ws[i].reps : slot.min) + 1, slot.min, slot.max));
-      note = `Da última vez: ${fmtNum(lw)} kg × ${ws.map((x) => x.reps).join(', ')}. Hoje: mesmo peso e tenta +1 rep por série (já está preenchido). Quando fizeres ${slot.max} em todas as séries, a app sobe o peso.`;
+      // O mesmo objetivo em todas as séries (nada de 13, 20, 16): a mediana das reps da última vez, +1
+      const sorted = ws.map((x) => x.reps || 0).sort((a, b) => a - b);
+      const r = clamp(Math.round(sorted[Math.floor((sorted.length - 1) / 2)]) + 1, slot.min, slot.max);
+      reps = Array(slot.sets).fill(r);
+      note = `Da última vez: ${fmtNum(lw)} kg × ${ws.map((x) => x.reps).join(', ')}. Hoje: mesmo peso e ${r} reps em todas as séries (já está preenchido). Quando fizeres ${slot.max} em todas as séries, a app sobe o peso.`;
     }
   }
   // Supino: o peso das séries de volume nunca fica muito atrás da força atual (1RM estimado pela série
