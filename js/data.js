@@ -365,7 +365,7 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-export const APP_VERSION = '1.37.4';
+export const APP_VERSION = '1.37.5';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
@@ -389,7 +389,7 @@ export const BENCH_NEXT_TOP = { slot: 'A_bench', from: '2026-11-23', until: '202
 
 // Só no treino do Estádio de 25/11 (pedido do Pedro): 1 série de pull-ups no início (até ao limite, no máximo 10)
 // e as explosive pull-ups com banda, para treinar a forma.
-export const ESTADIO_ONE_OFF = { date: '2026-11-25', pullMax: 10, explosiveBand: '20 kg', lighterBand: '10 kg' };
+export const ESTADIO_ONE_OFF = { date: '2026-12-01', sbdToWeighted: true };
 
 export const MU_STAGES = [
   {

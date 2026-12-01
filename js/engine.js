@@ -1130,6 +1130,18 @@ function applyEstadioOneOff(day, exercises, o) {
     const extra = `Hoje com a banda de ${o.explosiveBand}, para treinar o caminho: em cada rep a barra tem de tocar no peito, abaixo das clavículas (vê o lembrete). Se já tocar com folga, troca para a de ${o.lighterBand}.`;
     return { ...e, sets, note: e.note ? `${e.note} ${extra}` : extra, prescribed: prescribedOf(sets) };
   });
+  if (o.sbdToWeighted) {
+    // Só hoje: weighted pull-ups (mochila) no lugar dos straight bar dips
+    const i = out.findIndex((e) => e.ex === 'sbd');
+    if (i >= 0) {
+      const sets = Array.from({ length: 3 }, () => setObj('work', null, null, { tReps: '3–5' }));
+      out[i] = {
+        key: `${day}_wpull`, slotId: `${day}_wpull`, ex: 'weighted_pullup', mode: 'double', target: '3×3–5',
+        note: 'Só hoje, a teu pedido, no lugar dos straight bar dips. Mochila nas costas, alta, junto às omoplatas, com as alças bem apertadas. Pesa-te com a mochila e tira o teu peso: regista só esse peso extra (na primeira vez, até uns 5 kg). 3 séries de 3 a 5 reps com 2 na reserva, braços esticados em baixo e queixo acima da barra. Descansa 2 a 3 min. Se algum cotovelo doer acima de 2 em 10, para.',
+        sets, prescribed: prescribedOf(sets),
+      };
+    }
+  }
   if (o.pullMax) {
     const sets = [setObj('work', null, null, { tReps: `até ${o.pullMax}` })];
     out.unshift({
