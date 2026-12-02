@@ -118,6 +118,18 @@ function habitsCard(realToday, trainingDayToday) {
           <span class="muted small">${esc(E.S().creatineNote || '1 medida por dia')}${E.creatineStreak() > 1 ? `, ${E.creatineStreak()} dias seguidos` : ''}</span>
         </div>
       </div>
+      <div class="daily-row">
+        <div class="daily-label">Pulsos <span class="muted">em casa</span></div>
+        <div class="daily-value">
+          <button class="toggle ${h.wristMob ? 'on' : ''}" data-act="wrist-mob" aria-pressed="${!!h.wristMob}">${h.wristMob ? icons.check + ' Feito' : 'Marcar como feito'}</button>
+          <span class="muted small">Mobilidade para o false grip, 2 min${E.habitStreak('wristMob') > 1 ? `, ${E.habitStreak('wristMob')} dias seguidos` : ''}</span>
+          <details class="wrist-how"><summary>Como fazer</summary><ol class="small">
+            <li>De joelhos, costas das mãos no chão e dedos virados para os joelhos. Estica os cotovelos o mais que puderes, sem as mãos levantarem: 15 s.</li>
+            <li>Na mesma posição, com os cotovelos esticados, tenta juntar as mãos uma à outra sem as mexer: 10 s.</li>
+            <li>Mãos fechadas, com os nós dos dedos no chão: estica os cotovelos e volta, 10 vezes.</li>
+          </ol><p class="muted small">Desconforto no pulso é normal; dor aguda não. Se for o cotovelo a doer, não estiques tanto.</p></details>
+        </div>
+      </div>
       ${(() => {
         const band = E.sleepBand(h);
         return `<div class="daily-row">
@@ -497,6 +509,11 @@ export function renderToday(root) {
       const off = E.sleepBand(h) === v;
       const keepHours = !off && h.sleep !== null && h.sleep !== undefined && E.bandForHours(h.sleep) === v;
       put('habits', d, { ...h, sleepBand: off ? null : v, sleepOk: off ? null : v !== 'lt7', sleep: keepHours ? h.sleep : null, sleepAt: off ? null : now() });
+      rerender();
+    } else if (a === 'wrist-mob') {
+      const d = act.closest('[data-log-date]')?.dataset.logDate || today;
+      const h = E.habitsFor(d);
+      put('habits', d, { ...h, wristMob: !h.wristMob });
       rerender();
     } else if (a === 'creatine') {
       const d = act.closest('[data-log-date]')?.dataset.logDate || today;

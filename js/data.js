@@ -151,9 +151,21 @@ export const EX = {
     cues: [
       'Põe a base da palma (a parte junto ao pulso) em cima da barra, com o pulso dobrado e os nós dos dedos virados para a frente.',
       'Agarra com força e pendura-te com os braços esticados e os ombros puxados um pouco para baixo.',
+      'Quem agarra são o mindinho, o anelar e o médio, com um espaço entre a palma e a barra. Se escorregar, seca as mãos e a barra e usa magnésio.',
       'Se a pegada escorregar para os dedos, não é pegada falsa: para e volta a agarrar.',
       'Se ainda não consegues manter a pegada pendurado, começa numa barra baixa com os pés no chão (só parte do peso) ou usa a meia pegada falsa: mão rodada por cima da barra, sem dobrar o pulso todo.',
       'Começa com séries curtas. Se o pulso doer (ou a dor do bench press voltar), para por hoje.',
+    ],
+  },
+  false_grip_incline: {
+    name: 'False grip incline hold', kind: 'hold', tier: 'skill', group: 'pegada',
+    note: 'pegada falsa numa barra baixa, com os pés no chão',
+    cues: [
+      'Numa barra à altura da anca, com os pés no chão e o corpo inclinado para trás, braços esticados.',
+      'Começa com a mão fechada e o pulso por cima da barra, dobrado para baixo. Quando isso ficar fácil, agarra a barra a toda a volta.',
+      'A pegar a toda a volta: quem agarra são o mindinho, o anelar e o médio. Fica um espaço entre a palma e a barra, e o pulso dobrado ao máximo.',
+      'Cotovelos esticados e ombros para baixo. Quanto mais grossa a barra, mais fácil.',
+      'Desconforto no pulso é normal; dor aguda ou dor que fica depois da série, não.',
     ],
   },
   hanging_leg_raise: {
@@ -245,6 +257,7 @@ export const DAYS = {
       { id: 'A_pulldown', ex: 'pulldown', mode: 'double', sets: 3, min: 8, max: 12 },
       { id: 'A_lat', ex: 'lateral_machine', mode: 'double', sets: 3, min: 12, max: 20 },
       { id: 'A_face', ex: 'face_pull', mode: 'double', sets: 3, min: 12, max: 20 },
+      { id: 'A_fgi', ex: 'false_grip_incline', mode: 'hold', sets: 2, seconds: 15, note: 'Na barra do Smith ou numa barra no rack, à altura da anca. Treino de pegada para o muscle-up.' },
       { id: 'A_hang', ex: 'dead_hang', mode: 'hold', sets: 1, seconds: 60 },
     ],
   },
@@ -257,6 +270,7 @@ export const DAYS = {
       { id: 'B_rowdb', ex: 'row_db', mode: 'double', sets: 3, min: 8, max: 12 },
       { id: 'B_lat', ex: 'lateral_machine', mode: 'double', sets: 4, min: 12, max: 20 },
       { id: 'B_tri', ex: 'triceps_pushdown', mode: 'double', sets: 3, min: 10, max: 15 },
+      { id: 'B_fgi', ex: 'false_grip_incline', mode: 'hold', sets: 2, seconds: 15, note: 'Na barra do Smith ou numa barra no rack, à altura da anca. Treino de pegada para o muscle-up.' },
       { id: 'B_hang', ex: 'dead_hang', mode: 'hold', sets: 1, seconds: 60 },
     ],
   },
@@ -286,12 +300,13 @@ export const DAYS = {
     label: 'Estádio 1', title: 'Muscle-up e força', place: 'estadio',
     blurb: 'Muscle-up primeiro, depois slow eccentric pull-ups, straight bar dips e hanging leg raises. Sem pesos: vais a pé.',
     slots: [
-      { id: 'E1_fg', ex: 'false_grip_hang', mode: 'hold', sets: 2, seconds: 10, progress: { max: 30, step: 5 }, note: 'Faz isto depois de aquecer, antes do muscle-up. Usa a mesma pegada no resto do bloco de muscle-up.' },
+      { id: 'E1_fgi', ex: 'false_grip_incline', mode: 'hold', sets: 2, seconds: 15, note: 'Depois de aquecer, para acordar os pulsos e a pegada antes das puxadas. O false grip pendurado fica para o fim do treino, com as mãos quentes.' },
       { id: 'E1_aus', ex: 'australian_pull', mode: 'reps', sets: 2, min: 7, max: 7, note: 'Antes das explosive pull-ups, para treinar a explosão com menos peso. Cada série: 2 reps normais para acertar a forma e logo a seguir 5 explosivas, peito à barra (escreve 7). Com pegada falsa, se o pulso deixar. Descansa 1 minuto entre as séries.' },
       { id: 'E1_skill', mode: 'skill', focus: 'main' },
       { id: 'E1_pull', ex: 'pullup_slow', mode: 'reps', sets: 3, min: 5, max: 8 },
       { id: 'E1_sbd', ex: 'sbd', mode: 'reps', sets: 3, min: 6, max: 12 },
       { id: 'E1_legs', ex: 'hanging_leg_raise', mode: 'reps', sets: 3, min: 8, max: 12 },
+      { id: 'E1_fg', ex: 'false_grip_hang', mode: 'hold', sets: 2, seconds: 10, progress: { max: 30, step: 5 }, note: 'No fim do treino, com as mãos e os pulsos quentes. Ombros para baixo, longe das orelhas.' },
       { id: 'E1_hang', ex: 'dead_hang', mode: 'hold', sets: 1, seconds: 60 },
     ],
   },
@@ -299,12 +314,13 @@ export const DAYS = {
     label: 'Estádio 2', title: 'Muscle-up e volume', place: 'estadio',
     blurb: 'Muscle-up primeiro, depois chest-to-bar pull-ups, straight bar dips e toes-to-bar.',
     slots: [
-      { id: 'E2_fg', ex: 'false_grip_hang', mode: 'hold', sets: 2, seconds: 10, progress: { max: 30, step: 5 }, note: 'Faz isto depois de aquecer, antes do muscle-up. Usa a mesma pegada no resto do bloco de muscle-up.' },
+      { id: 'E2_fgi', ex: 'false_grip_incline', mode: 'hold', sets: 2, seconds: 15, note: 'Depois de aquecer, para acordar os pulsos e a pegada antes das puxadas. O false grip pendurado fica para o fim do treino, com as mãos quentes.' },
       { id: 'E2_aus', ex: 'australian_pull', mode: 'reps', sets: 2, min: 7, max: 7, note: 'Antes das explosive pull-ups, para treinar a explosão com menos peso. Cada série: 2 reps normais para acertar a forma e logo a seguir 5 explosivas, peito à barra (escreve 7). Com pegada falsa, se o pulso deixar. Descansa 1 minuto entre as séries.' },
       { id: 'E2_skill', mode: 'skill', focus: 'main' },
       { id: 'E2_c2b', ex: 'c2b', mode: 'reps', sets: 3, min: 3, max: 6 },
       { id: 'E2_sbd', ex: 'sbd', mode: 'reps', sets: 3, min: 6, max: 12 },
       { id: 'E2_t2b', ex: 'toes_to_bar', mode: 'reps', sets: 3, min: 5, max: 10 },
+      { id: 'E2_fg', ex: 'false_grip_hang', mode: 'hold', sets: 2, seconds: 10, progress: { max: 30, step: 5 }, note: 'No fim do treino, com as mãos e os pulsos quentes. Ombros para baixo, longe das orelhas.' },
       { id: 'E2_hang', ex: 'dead_hang', mode: 'hold', sets: 1, seconds: 60 },
     ],
   },
@@ -365,7 +381,7 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-export const APP_VERSION = '1.37.6';
+export const APP_VERSION = '1.37.7';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 

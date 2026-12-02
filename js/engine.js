@@ -1495,6 +1495,17 @@ export function sleepWeek(iso = todayISO()) {
   return out;
 }
 
+export function habitStreak(field) {
+  let n = 0;
+  let d = todayISO();
+  if (!habitsFor(d)[field]) d = addDays(d, -1);
+  while (habitsFor(d)[field]) {
+    n++;
+    d = addDays(d, -1);
+  }
+  return n;
+}
+
 export function creatineStreak() {
   let n = 0;
   let d = todayISO();
