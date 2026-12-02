@@ -209,7 +209,7 @@ export const EX = {
     alts: ['row_db', 'row_chest'],
     cues: ['Peito para fora, puxa os cotovelos para trás.', 'Pausa curta com as omoplatas juntas.'],
   },
-  row_db: { name: 'One-arm dumbbell row', kind: 'dumbbell', tier: 'accessory', group: 'costas', alts: ['row', 'row_chest'], cues: ['Mão e joelho do lado livre no centro do banco: a mão debaixo do ombro e o joelho debaixo da anca.', 'O pé do lado do haltere fica no chão, afastado do banco, para teres mais estabilidade.', 'Costas direitas, quase paralelas ao chão.', 'Puxa o cotovelo em direção à anca.'] },
+  row_db: { name: 'One-arm dumbbell row', kind: 'dumbbell', tier: 'accessory', group: 'costas', alts: ['row', 'row_chest'], cues: ['Mão e joelho do lado livre no centro do banco: a mão debaixo do ombro e o joelho debaixo da anca.', 'O pé do lado do haltere, no chão, vai para onde te sentires mais equilibrado. Costuma ser mais afastado do banco do que parece ao início.', 'Costas direitas, quase paralelas ao chão.', 'Puxa o cotovelo em direção à anca.'] },
   row_chest: { name: 'Chest-supported row', kind: 'machine', tier: 'accessory', group: 'costas', alts: ['row', 'row_db'], cues: ['No Supera é a máquina de remada com apoio para o peito, que fazes um braço de cada vez. As reps contam por braço.', 'Peito encostado ao apoio; não balances.'] },
   pulldown: { name: 'Lat pulldown', kind: 'machine', tier: 'accessory', group: 'costas', alts: ['pullup', 'row'], cues: ['Puxa a barra até ao peito, cotovelos para baixo.', 'Controla a subida.'] },
   face_pull: {
@@ -381,7 +381,7 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-export const APP_VERSION = '1.37.8';
+export const APP_VERSION = '1.37.9';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
