@@ -12,6 +12,16 @@ import { esc, fmtNum, fmt1, fmtDateLong, fmtDuration, parseNum, uid, now, deboun
 const RPES = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10];
 let editing = null; // cópia de uma sessão passada em edição
 const openCues = new Set();
+const openDemo = new Set();
+
+// Vídeo de exemplo: só o excerto certo do YouTube, e só carrega quando se carrega no ▶ (poupa dados no Estádio)
+function demoHTML(d) {
+  const q = `start=${d.start}&end=${d.end}&autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1`;
+  return `<div class="demo">
+    <iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(d.yt)}?${q}" title="Vídeo de exemplo" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+    <div class="demo-bar"><button class="btn secondary small" data-act="demo-again">Ver outra vez</button><span class="muted small">${esc(d.credit || 'YouTube')}</span></div>
+  </div>`;
+}
 let clockTimer = null;
 
 const saveActive = debounce(() => persistLocal(), 300);
@@ -171,6 +181,7 @@ function entryCard(entry, ei, session, mode) {
         <p class="ex-sub">${esc(entry.target || '')}${entry.mode === 'top_backoff' ? '' : tgtRpe}${info.note ? ` <span class="muted">(${esc(info.note)})</span>` : ''}</p>
       </div>
       <div class="ex-tools">
+        ${info.demo ? `<button class="icon-btn" data-act="demo" aria-label="Ver exemplo" aria-expanded="${openDemo.has(entry.key)}">${icons.play}</button>` : ''}
         ${info.cues && info.cues.length ? `<button class="icon-btn" data-act="cues" aria-label="Técnica" aria-expanded="${openCues.has(entry.key)}">${icons.info}</button>` : ''}
         ${alts ? `<button class="icon-btn" data-act="swap" aria-label="Trocar exercício">${icons.swap}</button>` : ''}
         ${!anyDone ? `<button class="icon-btn" data-act="remove-ex" aria-label="Remover exercício">${icons.trash}</button>` : ''}
@@ -185,6 +196,7 @@ function entryCard(entry, ei, session, mode) {
         <ul>${(r.items || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
         <button class="link" data-act="reminder-done" data-id="${esc(r.id)}">Já não preciso deste lembrete</button>
       </div>`).join('') : ''}
+    ${info.demo && openDemo.has(entry.key) ? demoHTML(info.demo) : ''}
     ${openCues.has(entry.key) ? `<ul class="cues">${info.cues.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
     ${entry.note ? `<p class="ex-note">${esc(entry.note)}</p>` : ''}
     ${showBar ? `<div class="ex-bar">${barbellSVG(plates)}<span class="plate-text">${esc(plateText(plates))}</span></div>` : ''}
@@ -381,6 +393,11 @@ export function renderWorkout(root, { mode = 'active', id } = {}) {
       if (r) put('reminders', r.id, { ...r, dismissedAt: now() });
       session.exercises.forEach((x, i) => { if (x.ex === entry.ex || (r && (r.ex || []).includes(x.ex))) redrawCard(i); });
       toast('Lembrete escondido. Continua no histórico.');
+    } else if (act === 'demo') {
+      if (openDemo.has(entry.key)) openDemo.delete(entry.key); else openDemo.add(entry.key);
+      redrawCard(ei);
+    } else if (act === 'demo-again') {
+      redrawCard(ei);
     } else if (act === 'cues') {
       if (openCues.has(entry.key)) openCues.delete(entry.key); else openCues.add(entry.key);
       redrawCard(ei);

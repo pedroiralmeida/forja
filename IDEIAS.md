@@ -4,6 +4,8 @@ Melhorias que o Pedro pediu para anotar e ainda não estão feitas. Quando uma f
 
 ## Vídeo de exemplo em cada exercício (pedido a 1/12/2026)
 
+Feito a 3/12 para as Straight-arm hollow pulls (botão ▶ no cartão, com o excerto do YouTube). Falta pôr vídeos nos outros exercícios: basta juntar `demo: { yt, start, end, credit }` ao exercício em `js/data.js`.
+
 Durante o treino, poder ver um vídeo curto de alguém a fazer o exercício com a forma certa, para copiar. Um vídeo por exercício.
 
 Notas para quando for feito:

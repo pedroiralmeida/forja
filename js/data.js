@@ -168,6 +168,28 @@ export const EX = {
       'Desconforto no pulso é normal; dor aguda ou dor que fica depois da série, não.',
     ],
   },
+  hollow_pull: {
+    name: 'Straight-arm hollow pulls', kind: 'bodyweight', tier: 'skill', group: 'costas',
+    note: 'braços sempre esticados, de arco a hollow',
+    demo: { yt: 'Xm4xjGx4CBQ', start: 183, end: 186, credit: 'Simnett Nutrition, «The #1 muscle up tip that nobody talks about»' },
+    cues: [
+      'Pendurado, com os braços esticados do princípio ao fim: os cotovelos não dobram.',
+      'Empurra a barra para baixo, em direção às ancas, como quem fecha com força a mala de um carro. O corpo vai para trás e acaba em hollow: barriga contraída, pernas juntas e à frente.',
+      'Pausa de 1 s em cima e desce controlado.',
+      'Para já, com elástico e sem balanço. Quando 3×8 saírem fáceis, junta um pequeno balanço (o corpo vai à frente em arco e volta para trás em hollow); depois tira o elástico.',
+      'Se algum cotovelo doer, para por hoje.',
+    ],
+  },
+  straight_arm_pulldown: {
+    name: 'Straight-arm pulldown', kind: 'machine', tier: 'accessory', group: 'costas',
+    note: 'o movimento do hollow pull, na polia',
+    cues: [
+      'Polia alta, com a barra ou a corda. Braços esticados, só com os cotovelos um pouco dobrados, do princípio ao fim.',
+      'Leva a barra até às coxas com as dorsais, como se empurrasses a barra das pull-ups para baixo, até às ancas.',
+      'Ombros para baixo e corpo parado: não balances.',
+      'Sobe devagar até os braços ficarem acima da cabeça.',
+    ],
+  },
   hanging_leg_raise: {
     name: 'Hanging leg raises', kind: 'bodyweight', tier: 'accessory', group: 'abdominais', alts: ['toes_to_bar'],
     note: 'pendurado, pernas esticadas até 90°, a formar um L',
@@ -257,6 +279,7 @@ export const DAYS = {
       { id: 'A_pulldown', ex: 'pulldown', mode: 'double', sets: 3, min: 8, max: 12 },
       { id: 'A_lat', ex: 'lateral_machine', mode: 'double', sets: 3, min: 12, max: 20 },
       { id: 'A_face', ex: 'face_pull', mode: 'double', sets: 3, min: 12, max: 20 },
+      { id: 'A_sapd', ex: 'straight_arm_pulldown', mode: 'double', sets: 2, min: 10, max: 15 },
       { id: 'A_fgi', ex: 'false_grip_incline', mode: 'hold', sets: 2, seconds: 15, note: 'Na barra do Smith ou numa barra no rack, à altura da anca. Treino de pegada para o muscle-up.' },
       { id: 'A_hang', ex: 'dead_hang', mode: 'hold', sets: 1, seconds: 60 },
     ],
@@ -270,6 +293,7 @@ export const DAYS = {
       { id: 'B_rowdb', ex: 'row_db', mode: 'double', sets: 3, min: 8, max: 12 },
       { id: 'B_lat', ex: 'lateral_machine', mode: 'double', sets: 4, min: 12, max: 20 },
       { id: 'B_tri', ex: 'triceps_pushdown', mode: 'double', sets: 3, min: 10, max: 15 },
+      { id: 'B_sapd', ex: 'straight_arm_pulldown', mode: 'double', sets: 2, min: 10, max: 15 },
       { id: 'B_fgi', ex: 'false_grip_incline', mode: 'hold', sets: 2, seconds: 15, note: 'Na barra do Smith ou numa barra no rack, à altura da anca. Treino de pegada para o muscle-up.' },
       { id: 'B_hang', ex: 'dead_hang', mode: 'hold', sets: 1, seconds: 60 },
     ],
@@ -302,6 +326,7 @@ export const DAYS = {
     slots: [
       { id: 'E1_fgi', ex: 'false_grip_incline', mode: 'hold', sets: 2, seconds: 15, note: 'Depois de aquecer, para acordar os pulsos e a pegada antes das puxadas. O false grip pendurado fica para o fim do treino, com as mãos quentes.' },
       { id: 'E1_aus', ex: 'australian_pull', mode: 'reps', sets: 2, min: 7, max: 7, note: 'Antes das explosive pull-ups, para treinar a explosão com menos peso. Cada série: 2 reps normais para acertar a forma e logo a seguir 5 explosivas, peito à barra (escreve 7). Com pegada falsa, se o pulso deixar. Descansa 1 minuto entre as séries.' },
+      { id: 'E1_hollow', ex: 'hollow_pull', mode: 'reps', sets: 3, min: 5, max: 8, note: 'Com o elástico e sem balanço, para aprender o movimento. Antes das explosive pull-ups, com o corpo fresco. Tens o vídeo de exemplo no botão ▶.' },
       { id: 'E1_skill', mode: 'skill', focus: 'main' },
       { id: 'E1_pull', ex: 'pullup_slow', mode: 'reps', sets: 3, min: 5, max: 8 },
       { id: 'E1_sbd', ex: 'sbd', mode: 'reps', sets: 3, min: 6, max: 12 },
@@ -316,6 +341,7 @@ export const DAYS = {
     slots: [
       { id: 'E2_fgi', ex: 'false_grip_incline', mode: 'hold', sets: 2, seconds: 15, note: 'Depois de aquecer, para acordar os pulsos e a pegada antes das puxadas. O false grip pendurado fica para o fim do treino, com as mãos quentes.' },
       { id: 'E2_aus', ex: 'australian_pull', mode: 'reps', sets: 2, min: 7, max: 7, note: 'Antes das explosive pull-ups, para treinar a explosão com menos peso. Cada série: 2 reps normais para acertar a forma e logo a seguir 5 explosivas, peito à barra (escreve 7). Com pegada falsa, se o pulso deixar. Descansa 1 minuto entre as séries.' },
+      { id: 'E2_hollow', ex: 'hollow_pull', mode: 'reps', sets: 3, min: 5, max: 8, note: 'Com o elástico e sem balanço, para aprender o movimento. Antes das explosive pull-ups, com o corpo fresco. Tens o vídeo de exemplo no botão ▶.' },
       { id: 'E2_skill', mode: 'skill', focus: 'main' },
       { id: 'E2_c2b', ex: 'c2b', mode: 'reps', sets: 3, min: 3, max: 6 },
       { id: 'E2_sbd', ex: 'sbd', mode: 'reps', sets: 3, min: 6, max: 12 },
@@ -381,7 +407,7 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-export const APP_VERSION = '1.38.0';
+export const APP_VERSION = '1.39.0';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 

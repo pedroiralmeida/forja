@@ -878,3 +878,8 @@ body.has-rest .theme-fab { bottom: calc(var(--nav-h) + 84px + env(safe-area-inse
 .wrist-how { flex-basis: 100%; margin-top: 4px; }
 .wrist-how summary { cursor: pointer; color: var(--link); font-weight: 600; padding: 2px 0; }
 .wrist-how ol { margin: 6px 0 4px; padding-left: 20px; display: grid; gap: 4px; }
+
+/* Vídeo de exemplo no cartão do exercício */
+.demo { margin: 8px 0 10px; }
+.demo iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 10px; background: #000; display: block; }
+.demo-bar { display: flex; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
