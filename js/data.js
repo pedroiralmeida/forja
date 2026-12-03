@@ -326,10 +326,10 @@ export const DAYS = {
     slots: [
       { id: 'E1_fgi', ex: 'false_grip_incline', mode: 'hold', sets: 2, seconds: 15, note: 'Depois de aquecer, para acordar os pulsos e a pegada antes das puxadas. O false grip pendurado fica para o fim do treino, com as mãos quentes.' },
       { id: 'E1_aus', ex: 'australian_pull', mode: 'reps', sets: 2, min: 7, max: 7, note: 'Antes das explosive pull-ups, para treinar a explosão com menos peso. Cada série: 2 reps normais para acertar a forma e logo a seguir 5 explosivas, peito à barra (escreve 7). Com pegada falsa, se o pulso deixar. Descansa 1 minuto entre as séries.' },
-      { id: 'E1_hollow', ex: 'hollow_pull', mode: 'reps', sets: 3, min: 5, max: 8, note: 'Com o elástico e sem balanço, para aprender o movimento. Antes das explosive pull-ups, com o corpo fresco. Tens o vídeo de exemplo no botão ▶.' },
       { id: 'E1_skill', mode: 'skill', focus: 'main' },
       { id: 'E1_pull', ex: 'pullup_slow', mode: 'reps', sets: 3, min: 5, max: 8 },
       { id: 'E1_sbd', ex: 'sbd', mode: 'reps', sets: 3, min: 6, max: 12 },
+      { id: 'E1_hollow', ex: 'hollow_pull', mode: 'reps', sets: 3, min: 5, max: 8, note: 'Com o elástico e sem balanço, para aprender o movimento. Tens o vídeo de exemplo no botão ▶.' },
       { id: 'E1_legs', ex: 'hanging_leg_raise', mode: 'reps', sets: 3, min: 8, max: 12 },
       { id: 'E1_fg', ex: 'false_grip_hang', mode: 'hold', sets: 2, seconds: 10, progress: { max: 30, step: 5 }, note: 'No fim do treino, com as mãos e os pulsos quentes. Ombros para baixo, longe das orelhas.' },
       { id: 'E1_hang', ex: 'dead_hang', mode: 'hold', sets: 1, seconds: 60 },
@@ -341,10 +341,10 @@ export const DAYS = {
     slots: [
       { id: 'E2_fgi', ex: 'false_grip_incline', mode: 'hold', sets: 2, seconds: 15, note: 'Depois de aquecer, para acordar os pulsos e a pegada antes das puxadas. O false grip pendurado fica para o fim do treino, com as mãos quentes.' },
       { id: 'E2_aus', ex: 'australian_pull', mode: 'reps', sets: 2, min: 7, max: 7, note: 'Antes das explosive pull-ups, para treinar a explosão com menos peso. Cada série: 2 reps normais para acertar a forma e logo a seguir 5 explosivas, peito à barra (escreve 7). Com pegada falsa, se o pulso deixar. Descansa 1 minuto entre as séries.' },
-      { id: 'E2_hollow', ex: 'hollow_pull', mode: 'reps', sets: 3, min: 5, max: 8, note: 'Com o elástico e sem balanço, para aprender o movimento. Antes das explosive pull-ups, com o corpo fresco. Tens o vídeo de exemplo no botão ▶.' },
       { id: 'E2_skill', mode: 'skill', focus: 'main' },
       { id: 'E2_c2b', ex: 'c2b', mode: 'reps', sets: 3, min: 3, max: 6 },
       { id: 'E2_sbd', ex: 'sbd', mode: 'reps', sets: 3, min: 6, max: 12 },
+      { id: 'E2_hollow', ex: 'hollow_pull', mode: 'reps', sets: 3, min: 5, max: 8, note: 'Com o elástico e sem balanço, para aprender o movimento. Tens o vídeo de exemplo no botão ▶.' },
       { id: 'E2_t2b', ex: 'toes_to_bar', mode: 'reps', sets: 3, min: 5, max: 10 },
       { id: 'E2_fg', ex: 'false_grip_hang', mode: 'hold', sets: 2, seconds: 10, progress: { max: 30, step: 5 }, note: 'No fim do treino, com as mãos e os pulsos quentes. Ombros para baixo, longe das orelhas.' },
       { id: 'E2_hang', ex: 'dead_hang', mode: 'hold', sets: 1, seconds: 60 },
@@ -407,7 +407,7 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-export const APP_VERSION = '1.39.0';
+export const APP_VERSION = '1.39.1';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
