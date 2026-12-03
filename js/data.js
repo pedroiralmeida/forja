@@ -98,7 +98,9 @@ export const EX = {
       'Abdominais e glúteos apertados, com a bacia encaixada (retroversão: o cóccix aponta para baixo e a lombar não arqueia).',
       'Pernas esticadas e juntas, com os pés a apontar para baixo.',
       'Ao descer, dobra os braços junto ao corpo e inclina o tronco para a frente.',
-      'Desce o mais que conseguires sem dor, idealmente até o peito tocar na barra, e sobe até os braços ficarem esticados.',
+      'Desce o mais que conseguires sem dor: a barra deve tocar na parte de baixo do peito. Depois sobe até os braços ficarem esticados.',
+      'Se conseguires, faz uma pausa de 1 s em baixo e outra em cima.',
+      'Inspira a descer (fase excêntrica) e expira a subir (fase concêntrica).',
       'É a parte de cima do muscle-up.',
     ],
   },
@@ -406,7 +408,7 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-export const APP_VERSION = '1.39.2';
+export const APP_VERSION = '1.39.3';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
