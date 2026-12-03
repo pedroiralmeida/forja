@@ -91,15 +91,14 @@ export const EX = {
     name: 'Straight bar dips', kind: 'bodyweight', tier: 'secondary', group: 'tríceps',
     note: 'fundos em cima da barra reta, só com o peso do corpo',
     cues: [
-      'Pegada um pouco mais aberta que a largura dos ombros, com as mãos por cima da barra.',
-      'Ombros para baixo e rodados para fora: afasta-os das orelhas e aponta a dobra dos cotovelos para a frente. Mantém-nos assim a série toda, porque é isto que protege o ombro. É também a dobra do cotovelo para a frente que faz os cotovelos irem para trás: se a dobra virar para dentro, os cotovelos abrem para os lados.',
-      'Para sentir: em cima, antes de desceres, tenta torcer as mãos para fora na barra, sem as mexer, como se quisesses dobrar a barra. As dobras dos cotovelos viram para a frente e as axilas fecham.',
-      'Axilas fechadas: a parte de cima do braço não abre para os lados. Com as mãos um pouco mais abertas que os ombros fica um pequeno espaço entre o braço e o tronco, e está certo.',
-      'Antebraços sempre na vertical (perpendiculares ao chão): ao descer, os cotovelos ficam por cima das mãos e vão para trás, não para os lados. Com as mãos um pouco mais abertas que os ombros, os cotovelos ficam um pouco por fora do tronco, e está certo; não precisam de roçar nas costelas. O que não pode acontecer é passarem para fora das mãos, com a parte de cima do braço aberta para os lados, como asas.',
-      'Cabeça em linha com o tronco: olha para a barra um pouco à frente, não para os pés.',
-      'Inclina o tronco ligeiramente à frente e desce até o peito tocar na barra.',
-      'Sobe até os braços ficarem totalmente esticados, com os cotovelos trancados em cima.',
-      'Pernas sempre juntas e corpo firme, sem balançar.',
+      'Mãos por cima da barra, à largura dos ombros ou um pouco mais.',
+      'Ombros para baixo, longe das orelhas, a série toda.',
+      'Cotovelos presos: junto ao corpo ou, no máximo, a 45°. Nunca abertos para os lados.',
+      'Cabeça alinhada com o corpo, a olhar um pouco à frente.',
+      'Abdominais e glúteos apertados, com a bacia encaixada (retroversão: o cóccix aponta para baixo e a lombar não arqueia).',
+      'Pernas esticadas e juntas, com os pés a apontar para baixo.',
+      'Ao descer, dobra os braços junto ao corpo e inclina o tronco para a frente.',
+      'Desce o mais que conseguires sem dor, idealmente até o peito tocar na barra, e sobe até os braços ficarem esticados.',
       'É a parte de cima do muscle-up.',
     ],
   },
@@ -407,7 +406,7 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-export const APP_VERSION = '1.39.1';
+export const APP_VERSION = '1.39.2';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
