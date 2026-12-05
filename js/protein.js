@@ -8,61 +8,150 @@ import { esc, fmtNum, parseNum, uid, todayISO, addDays } from './util.js';
 import { MEAL_SLOTS } from './data.js';
 
 // Proteína aproximada por porção. g: null usa o valor da whey nas definições.
-// meals: refeições em que o alimento entra. Cada refeição só mostra os seus alimentos (e os que já lá registaste);
-// o resto escreve-se em "Outro alimento".
+// meals: refeições em que o alimento costuma entrar. Cada refeição mostra os seus alimentos (e os que já lá
+// registaste); a pesquisa encontra todos. cat: secção onde o alimento aparece.
 const PL = ['pa', 'lanche'], AJ = ['almoco', 'jantar'], LAJ = ['lanche', 'almoco', 'jantar'], ALL = ['pa', 'almoco', 'lanche', 'jantar'];
+export const FOOD_SECTIONS = [
+  { id: 'carne', name: 'Carne e peixe' },
+  { id: 'lact', name: 'Ovos e lacticínios' },
+  { id: 'pao', name: 'Pão e cereais' },
+  { id: 'acomp', name: 'Arroz, massa e batata' },
+  { id: 'legumes', name: 'Legumes e sopa' },
+  { id: 'fruta', name: 'Fruta' },
+  { id: 'snacks', name: 'Frutos secos e snacks' },
+  { id: 'sup', name: 'Suplementos' },
+  { id: 'pratos', name: 'Pratos feitos' },
+  { id: 'custom', name: 'Os teus alimentos' },
+];
+// Ordem das secções em cada refeição
+const SECTION_ORDER = {
+  pa: ['pao', 'lact', 'fruta', 'sup', 'snacks', 'carne', 'acomp', 'legumes', 'pratos', 'custom'],
+  lanche: ['pao', 'lact', 'fruta', 'sup', 'snacks', 'carne', 'acomp', 'legumes', 'pratos', 'custom'],
+  almoco: ['carne', 'acomp', 'legumes', 'pratos', 'fruta', 'pao', 'lact', 'snacks', 'sup', 'custom'],
+  jantar: ['carne', 'acomp', 'legumes', 'pratos', 'fruta', 'pao', 'lact', 'snacks', 'sup', 'custom'],
+};
 export const FOODS = [
-  { id: 'pao_fiambre', name: 'Pão com fiambre de peru', portion: '1 carcaça com 2 fatias', g: 10, meals: PL },
-  { id: 'pao_fiambre_normal', name: 'Pão com fiambre', portion: '1 carcaça com 2 fatias', g: 10, meals: PL },
-  { id: 'pao_queijo', name: 'Pão com queijo', portion: '1 carcaça com 2 fatias', g: 15, meals: PL },
-  { id: 'whey', name: 'Whey', portion: '1 dose', g: null, meals: PL },
-  { id: 'yopro', name: 'YoPro', portion: '1 unidade', g: 25, meals: PL },
-  { id: 'bife_peru', name: 'Bife de peru', portion: '1 bife', g: 25, meals: AJ },
-  { id: 'salmao', name: 'Salmão', portion: '1 posta média (~150 g cru)', g: 30, meals: AJ },
-  { id: 'salmao_peq', name: 'Salmão, posta pequena', portion: '1 posta pequena (~90 g cru)', g: 18, meals: AJ },
-  { id: 'carne', name: 'Carne, frango ou peixe', portion: 'palma da mão', g: 35, meals: AJ },
-  { id: 'ovo', name: 'Ovo', portion: '1 ovo', g: 6, meals: ['pa', 'almoco', 'jantar'] },
-  { id: 'atum', name: 'Atum', portion: '1 lata escorrida', g: 20, meals: LAJ },
-  { id: 'cavala', name: 'Cavala', portion: '1 lata', g: 16, meals: LAJ },
-  { id: 'fiambre', name: 'Fiambre', portion: '2 fatias', g: 5, meals: PL },
-  { id: 'fiambre_peru', name: 'Fiambre de peru', portion: '4 fatias', g: 10, meals: PL },
-  { id: 'queijo', name: 'Queijo', portion: '1 fatia', g: 5, meals: PL },
-  { id: 'requeijao', name: 'Requeijão', portion: '100 g', g: 10, meals: PL },
-  { id: 'skyr', name: 'Skyr', portion: '1 copo', g: 16, meals: PL },
-  { id: 'leite', name: 'Leite', portion: '1 copo (250 ml)', g: 8, meals: PL },
-  { id: 'aveia', name: 'Aveia instantânea', portion: '45 g', g: 6, meals: PL },
-  { id: 'amendoas', name: 'Amêndoas', portion: 'um punhado (30 g)', g: 6, meals: PL },
-  { id: 'cajus', name: 'Cajus', portion: 'um punhado (30 g)', g: 5, meals: PL },
-  { id: 'manteiga_amendoim', name: 'Manteiga de amendoim', portion: '1 colher (15 g)', g: 4, meals: PL },
-  { id: 'pao', name: 'Pão', portion: '1 carcaça', g: 5, meals: ALL },
-  { id: 'arroz', name: 'Arroz', portion: '1 prato', g: 4, meals: AJ },
-  { id: 'massa', name: 'Massa', portion: '1 prato', g: 7, meals: AJ },
-  { id: 'batata', name: 'Batata', portion: '1 prato', g: 3, meals: AJ },
-  { id: 'sopa', name: 'Sopa de legumes', portion: '1 prato', g: 3, meals: AJ },
-  { id: 'brocolos', name: 'Brócolos', portion: '1 porção', g: 3, meals: AJ },
-  { id: 'banana', name: 'Banana', portion: '1 banana', g: 1, meals: ALL },
-  { id: 'pera', name: 'Pera', portion: '1 pera', g: 0.5, meals: ALL },
-  // Mais alimentos do dia a dia
-  { id: 'frango', name: 'Frango', portion: 'palma da mão (~120 g)', g: 30, meals: AJ },
-  { id: 'porco', name: 'Carne de porco', portion: 'palma da mão (~120 g)', g: 28, meals: AJ },
-  { id: 'vaca', name: 'Carne de vaca', portion: 'palma da mão (~120 g)', g: 28, meals: AJ },
-  { id: 'hamburguer', name: 'Hambúrguer', portion: '1 hambúrguer (~100 g)', g: 18, meals: AJ },
-  { id: 'peixe', name: 'Peixe branco (pescada, dourada…)', portion: 'palma da mão (~120 g)', g: 22, meals: AJ },
-  { id: 'camarao', name: 'Camarão', portion: '1 porção (~100 g cozido, sem casca)', g: 20, meals: AJ },
-  { id: 'polvo', name: 'Polvo', portion: '1 porção (~100 g cozido)', g: 30, meals: AJ },
-  { id: 'bacalhau', name: 'Bacalhau', portion: '1 posta (~120 g)', g: 25, meals: AJ },
-  { id: 'leguminosas', name: 'Feijão, grão ou lentilhas', portion: '1 concha (~150 g cozido)', g: 10, meals: AJ },
-  { id: 'salada', name: 'Salada', portion: '1 prato', g: 1, meals: AJ },
-  { id: 'iogurte', name: 'Iogurte natural', portion: '1 iogurte (125 g)', g: 5, meals: PL },
-  { id: 'iogurte_grego', name: 'Iogurte grego', portion: '1 iogurte (~120 g)', g: 8, meals: PL },
-  { id: 'cereais', name: 'Cereais', portion: '1 taça (40 g)', g: 3, meals: PL },
-  { id: 'pao_forma', name: 'Pão de forma', portion: '2 fatias', g: 5, meals: PL },
-  { id: 'tosta_mista', name: 'Tosta mista', portion: '1 tosta (queijo e fiambre)', g: 15, meals: PL },
-  { id: 'nozes', name: 'Nozes', portion: 'um punhado (30 g)', g: 4, meals: PL },
-  { id: 'maca', name: 'Maçã', portion: '1 maçã', g: 0.5, meals: ALL },
-  { id: 'laranja', name: 'Laranja', portion: '1 laranja', g: 1, meals: ALL },
-  { id: 'kiwi', name: 'Kiwi', portion: '1 kiwi', g: 1, meals: ALL },
-  { id: 'salada_frutas', name: 'Salada de frutas', portion: '1 taça (~200 g)', g: 1, meals: ALL },
+  // Carne e peixe
+  { id: 'carne', cat: 'carne', name: 'Carne, frango ou peixe', portion: 'palma da mão', g: 35, meals: AJ },
+  { id: 'frango', cat: 'carne', name: 'Frango', portion: 'palma da mão (~120 g)', g: 30, meals: AJ },
+  { id: 'bife_peru', cat: 'carne', name: 'Bife de peru', portion: '1 bife', g: 25, meals: AJ },
+  { id: 'porco', cat: 'carne', name: 'Carne de porco', portion: 'palma da mão (~120 g)', g: 28, meals: AJ },
+  { id: 'vaca', cat: 'carne', name: 'Carne de vaca', portion: 'palma da mão (~120 g)', g: 28, meals: AJ },
+  { id: 'carne_picada', cat: 'carne', name: 'Carne picada', portion: '1 porção (~120 g)', g: 24, meals: AJ },
+  { id: 'hamburguer', cat: 'carne', name: 'Hambúrguer', portion: '1 hambúrguer (~100 g)', g: 18, meals: AJ },
+  { id: 'salsichas', cat: 'carne', name: 'Salsichas', portion: '3 salsichas', g: 10, meals: AJ },
+  { id: 'peixe', cat: 'carne', name: 'Peixe branco (pescada, dourada…)', portion: 'palma da mão (~120 g)', g: 22, meals: AJ },
+  { id: 'salmao', cat: 'carne', name: 'Salmão', portion: '1 posta média (~150 g cru)', g: 30, meals: AJ },
+  { id: 'salmao_peq', cat: 'carne', name: 'Salmão, posta pequena', portion: '1 posta pequena (~90 g cru)', g: 18, meals: AJ },
+  { id: 'bacalhau', cat: 'carne', name: 'Bacalhau', portion: '1 posta (~120 g)', g: 25, meals: AJ },
+  { id: 'carapau', cat: 'carne', name: 'Carapau', portion: '2 carapaus (~150 g)', g: 24, meals: AJ },
+  { id: 'sardinhas', cat: 'carne', name: 'Sardinhas', portion: '1 lata ou 3 grelhadas', g: 20, meals: LAJ },
+  { id: 'cavala', cat: 'carne', name: 'Cavala', portion: '1 lata', g: 16, meals: LAJ },
+  { id: 'atum', cat: 'carne', name: 'Atum', portion: '1 lata escorrida', g: 20, meals: LAJ },
+  { id: 'camarao', cat: 'carne', name: 'Camarão', portion: '1 porção (~100 g cozido, sem casca)', g: 20, meals: AJ },
+  { id: 'polvo', cat: 'carne', name: 'Polvo', portion: '1 porção (~100 g cozido)', g: 30, meals: AJ },
+  { id: 'lulas', cat: 'carne', name: 'Lulas', portion: '1 porção (~150 g)', g: 24, meals: AJ },
+  // Ovos e lacticínios
+  { id: 'ovo', cat: 'lact', name: 'Ovo', portion: '1 ovo', g: 6, meals: ['pa', 'almoco', 'jantar'] },
+  { id: 'claras', cat: 'lact', name: 'Claras de ovo', portion: '3 claras', g: 10, meals: ['pa', 'almoco', 'jantar'] },
+  { id: 'leite', cat: 'lact', name: 'Leite', portion: '1 copo (250 ml)', g: 8, meals: PL },
+  { id: 'leite_choc', cat: 'lact', name: 'Leite com chocolate', portion: '1 copo (250 ml)', g: 8, meals: PL },
+  { id: 'iogurte', cat: 'lact', name: 'Iogurte natural', portion: '1 iogurte (125 g)', g: 5, meals: PL },
+  { id: 'iogurte_grego', cat: 'lact', name: 'Iogurte grego', portion: '1 iogurte (~120 g)', g: 8, meals: PL },
+  { id: 'skyr', cat: 'lact', name: 'Skyr', portion: '1 copo', g: 16, meals: PL },
+  { id: 'yopro', cat: 'lact', name: 'YoPro', portion: '1 unidade', g: 25, meals: PL },
+  { id: 'kefir', cat: 'lact', name: 'Kefir', portion: '1 copo (250 ml)', g: 8, meals: PL },
+  { id: 'queijo', cat: 'lact', name: 'Queijo', portion: '1 fatia', g: 5, meals: PL },
+  { id: 'queijo_fresco', cat: 'lact', name: 'Queijo fresco', portion: '1 queijo pequeno (~80 g)', g: 9, meals: PL },
+  { id: 'cottage', cat: 'lact', name: 'Queijo cottage', portion: '100 g', g: 11, meals: PL },
+  { id: 'requeijao', cat: 'lact', name: 'Requeijão', portion: '100 g', g: 10, meals: PL },
+  // Pão e cereais
+  { id: 'pao', cat: 'pao', name: 'Pão', portion: '1 carcaça', g: 5, meals: ALL },
+  { id: 'pao_forma', cat: 'pao', name: 'Pão de forma', portion: '2 fatias', g: 5, meals: PL },
+  { id: 'pao_queijo', cat: 'pao', name: 'Pão com queijo', portion: '1 carcaça com 2 fatias', g: 15, meals: PL },
+  { id: 'pao_fiambre', cat: 'pao', name: 'Pão com fiambre de peru', portion: '1 carcaça com 2 fatias', g: 10, meals: PL },
+  { id: 'pao_fiambre_normal', cat: 'pao', name: 'Pão com fiambre', portion: '1 carcaça com 2 fatias', g: 10, meals: PL },
+  { id: 'tosta_mista', cat: 'pao', name: 'Tosta mista', portion: '1 tosta (queijo e fiambre)', g: 15, meals: PL },
+  { id: 'fiambre', cat: 'pao', name: 'Fiambre', portion: '2 fatias', g: 5, meals: PL },
+  { id: 'fiambre_peru', cat: 'pao', name: 'Fiambre de peru', portion: '4 fatias', g: 10, meals: PL },
+  { id: 'torrada', cat: 'pao', name: 'Torrada', portion: '1 torrada', g: 3, meals: PL },
+  { id: 'tostas', cat: 'pao', name: 'Tostas', portion: '4 tostas', g: 3, meals: PL },
+  { id: 'wrap', cat: 'pao', name: 'Wrap (tortilha)', portion: '1 tortilha', g: 5, meals: ALL },
+  { id: 'croissant', cat: 'pao', name: 'Croissant', portion: '1 croissant', g: 5, meals: PL },
+  { id: 'panquecas', cat: 'pao', name: 'Panquecas', portion: '3 panquecas', g: 8, meals: PL },
+  { id: 'aveia', cat: 'pao', name: 'Aveia instantânea', portion: '45 g', g: 6, meals: PL },
+  { id: 'cereais', cat: 'pao', name: 'Cereais', portion: '1 taça (40 g)', g: 3, meals: PL },
+  { id: 'granola', cat: 'pao', name: 'Granola', portion: '1 taça (40 g)', g: 4, meals: PL },
+  { id: 'bolachas', cat: 'pao', name: 'Bolachas Maria', portion: '5 bolachas', g: 2, meals: PL },
+  // Arroz, massa e batata
+  { id: 'arroz', cat: 'acomp', name: 'Arroz', portion: '1 prato', g: 4, meals: AJ },
+  { id: 'massa', cat: 'acomp', name: 'Massa', portion: '1 prato', g: 7, meals: AJ },
+  { id: 'batata', cat: 'acomp', name: 'Batata', portion: '1 prato', g: 3, meals: AJ },
+  { id: 'batata_doce', cat: 'acomp', name: 'Batata-doce', portion: '1 batata média', g: 2, meals: AJ },
+  { id: 'pure', cat: 'acomp', name: 'Puré de batata', portion: '1 prato', g: 4, meals: AJ },
+  { id: 'batatas_fritas', cat: 'acomp', name: 'Batatas fritas', portion: '1 dose', g: 4, meals: AJ },
+  { id: 'cuscuz', cat: 'acomp', name: 'Cuscuz', portion: '1 prato', g: 6, meals: AJ },
+  { id: 'quinoa', cat: 'acomp', name: 'Quinoa', portion: '1 prato (~150 g cozida)', g: 6, meals: AJ },
+  { id: 'leguminosas', cat: 'acomp', name: 'Feijão, grão ou lentilhas', portion: '1 concha (~150 g cozido)', g: 10, meals: AJ },
+  // Legumes e sopa
+  { id: 'sopa', cat: 'legumes', name: 'Sopa de legumes', portion: '1 prato', g: 3, meals: AJ },
+  { id: 'salada', cat: 'legumes', name: 'Salada', portion: '1 prato', g: 1, meals: AJ },
+  { id: 'brocolos', cat: 'legumes', name: 'Brócolos', portion: '1 porção', g: 3, meals: AJ },
+  { id: 'espinafres', cat: 'legumes', name: 'Espinafres', portion: '1 porção', g: 3, meals: AJ },
+  { id: 'feijao_verde', cat: 'legumes', name: 'Feijão-verde', portion: '1 porção', g: 2, meals: AJ },
+  { id: 'ervilhas', cat: 'legumes', name: 'Ervilhas', portion: '1 porção (~80 g)', g: 5, meals: AJ },
+  { id: 'cenoura', cat: 'legumes', name: 'Cenoura', portion: '1 porção', g: 1, meals: AJ },
+  { id: 'cogumelos', cat: 'legumes', name: 'Cogumelos', portion: '1 porção', g: 3, meals: AJ },
+  { id: 'tomate', cat: 'legumes', name: 'Tomate', portion: '1 tomate', g: 1, meals: AJ },
+  { id: 'legumes_salteados', cat: 'legumes', name: 'Legumes salteados', portion: '1 porção', g: 3, meals: AJ },
+  // Fruta
+  { id: 'banana', cat: 'fruta', name: 'Banana', portion: '1 banana', g: 1, meals: ALL },
+  { id: 'maca', cat: 'fruta', name: 'Maçã', portion: '1 maçã', g: 0.5, meals: ALL },
+  { id: 'pera', cat: 'fruta', name: 'Pera', portion: '1 pera', g: 0.5, meals: ALL },
+  { id: 'laranja', cat: 'fruta', name: 'Laranja', portion: '1 laranja', g: 1, meals: ALL },
+  { id: 'tangerina', cat: 'fruta', name: 'Tangerina', portion: '1 tangerina', g: 0.5, meals: ALL },
+  { id: 'kiwi', cat: 'fruta', name: 'Kiwi', portion: '1 kiwi', g: 1, meals: ALL },
+  { id: 'diospiro', cat: 'fruta', name: 'Dióspiro', portion: '1 dióspiro', g: 1, meals: ALL },
+  { id: 'roma', cat: 'fruta', name: 'Romã', portion: '½ romã', g: 1.5, meals: ALL },
+  { id: 'uvas', cat: 'fruta', name: 'Uvas', portion: '1 cacho pequeno (~150 g)', g: 1, meals: ALL },
+  { id: 'morangos', cat: 'fruta', name: 'Morangos', portion: '1 taça (~150 g)', g: 1, meals: ALL },
+  { id: 'mirtilos', cat: 'fruta', name: 'Mirtilos', portion: '1 taça (~100 g)', g: 1, meals: ALL },
+  { id: 'framboesas', cat: 'fruta', name: 'Framboesas', portion: '1 taça (~100 g)', g: 1, meals: ALL },
+  { id: 'cerejas', cat: 'fruta', name: 'Cerejas', portion: '1 taça (~150 g)', g: 1.5, meals: ALL },
+  { id: 'ananas', cat: 'fruta', name: 'Ananás', portion: '2 rodelas (~150 g)', g: 1, meals: ALL },
+  { id: 'manga', cat: 'fruta', name: 'Manga', portion: '½ manga (~150 g)', g: 1, meals: ALL },
+  { id: 'papaia', cat: 'fruta', name: 'Papaia', portion: '½ papaia (~150 g)', g: 1, meals: ALL },
+  { id: 'melao', cat: 'fruta', name: 'Melão', portion: '1 fatia (~200 g)', g: 1.5, meals: ALL },
+  { id: 'melancia', cat: 'fruta', name: 'Melancia', portion: '1 fatia (~250 g)', g: 1.5, meals: ALL },
+  { id: 'pessego', cat: 'fruta', name: 'Pêssego', portion: '1 pêssego', g: 1, meals: ALL },
+  { id: 'ameixas', cat: 'fruta', name: 'Ameixas', portion: '2 ameixas', g: 1, meals: ALL },
+  { id: 'figos', cat: 'fruta', name: 'Figos', portion: '2 figos', g: 1, meals: ALL },
+  { id: 'abacate', cat: 'fruta', name: 'Abacate', portion: '½ abacate', g: 2, meals: ALL },
+  { id: 'tamaras', cat: 'fruta', name: 'Tâmaras', portion: '3 tâmaras', g: 1, meals: ALL },
+  { id: 'passas', cat: 'fruta', name: 'Passas', portion: 'um punhado (30 g)', g: 1, meals: ALL },
+  { id: 'salada_frutas', cat: 'fruta', name: 'Salada de frutas', portion: '1 taça (~200 g)', g: 1, meals: ALL },
+  // Frutos secos e snacks
+  { id: 'amendoas', cat: 'snacks', name: 'Amêndoas', portion: 'um punhado (30 g)', g: 6, meals: PL },
+  { id: 'cajus', cat: 'snacks', name: 'Cajus', portion: 'um punhado (30 g)', g: 5, meals: PL },
+  { id: 'nozes', cat: 'snacks', name: 'Nozes', portion: 'um punhado (30 g)', g: 4, meals: PL },
+  { id: 'amendoins', cat: 'snacks', name: 'Amendoins', portion: 'um punhado (30 g)', g: 7, meals: PL },
+  { id: 'pistacios', cat: 'snacks', name: 'Pistácios', portion: 'um punhado (30 g)', g: 6, meals: PL },
+  { id: 'sementes', cat: 'snacks', name: 'Sementes (abóbora, girassol)', portion: '1 colher (15 g)', g: 4, meals: PL },
+  { id: 'manteiga_amendoim', cat: 'snacks', name: 'Manteiga de amendoim', portion: '1 colher (15 g)', g: 4, meals: PL },
+  { id: 'tremocos', cat: 'snacks', name: 'Tremoços', portion: '1 taça (~100 g)', g: 16, meals: LAJ },
+  { id: 'barra_proteina', cat: 'snacks', name: 'Barra de proteína', portion: '1 barra', g: 20, meals: PL },
+  { id: 'chocolate_negro', cat: 'snacks', name: 'Chocolate negro', portion: '2 quadrados (20 g)', g: 2, meals: PL },
+  // Suplementos
+  { id: 'whey', cat: 'sup', name: 'Whey', portion: '1 dose', g: null, meals: PL },
+  // Pratos feitos
+  { id: 'bitoque', cat: 'pratos', name: 'Bitoque', portion: '1 prato (bife, ovo e batata)', g: 45, meals: AJ },
+  { id: 'frango_churrasco', cat: 'pratos', name: 'Frango de churrasco', portion: '¼ de frango', g: 35, meals: AJ },
+  { id: 'bolonhesa', cat: 'pratos', name: 'Esparguete à bolonhesa', portion: '1 prato', g: 30, meals: AJ },
+  { id: 'lasanha', cat: 'pratos', name: 'Lasanha', portion: '1 prato', g: 25, meals: AJ },
+  { id: 'hamburguer_pao', cat: 'pratos', name: 'Hambúrguer no pão', portion: '1 hambúrguer completo', g: 25, meals: AJ },
+  { id: 'pizza', cat: 'pratos', name: 'Pizza', portion: '2 fatias', g: 20, meals: AJ },
+  { id: 'sushi', cat: 'pratos', name: 'Sushi', portion: '10 peças', g: 20, meals: AJ },
+  { id: 'francesinha', cat: 'pratos', name: 'Francesinha', portion: '1 francesinha', g: 50, meals: AJ },
 ];
 
 // Compatibilidade com quem importava a lista antiga
@@ -72,9 +161,10 @@ export const PROTEIN_REF = FOODS.filter((f) => f.g !== null).map((f) => [`${f.na
 const QTY_MIN = 0.25;
 const QTY_MAX = 20;
 const FRAC = { 0.25: '¼', 0.5: '½', 0.75: '¾' };
-const TOP_MEAL = 20;
+const TOP_MEAL = 8; // "Mais usados" desta refeição
 let mult = 1;
 let pickMeal = null; // refeição escolhida no bloco da proteína; null = pela hora do dia
+const openSecs = new Set(); // secções abertas (ficam abertas depois de juntar um alimento)
 
 const r1 = (x) => Math.round(x * 10) / 10;
 // 0,5 → ½, 1,5 → 1½, 2,25 → 2¼; o resto com vírgula (1,3)
@@ -133,7 +223,7 @@ function catalog(meal = null, includeHidden = false) {
       }
       if (it.food && it.food.startsWith('c:') && it.qty) {
         const prev = custom.get(it.food);
-        if (!prev || (it.at || 0) > prev.at) custom.set(it.food, { id: it.food, name: it.name, portion: 'como da última vez', g: r1(it.g / it.qty), at: it.at || 0, meals: it.meal ? [normMeal(it.meal)] : [] });
+        if (!prev || (it.at || 0) > prev.at) custom.set(it.food, { id: it.food, cat: 'custom', name: it.name, portion: 'como da última vez', g: r1(it.g / it.qty), at: it.at || 0, meals: it.meal ? [normMeal(it.meal)] : [] });
       }
     }
   }
@@ -146,8 +236,38 @@ function catalog(meal = null, includeHidden = false) {
     .sort((a, b) => b.mealUses - a.mealUses || b.hint - a.hint || b.uses - a.uses || a.i - b.i);
 }
 
-function foodChip(f) {
-  return `<button type="button" class="chip food-chip" data-food="${esc(f.id)}" title="${esc(f.portion)}">${esc(f.name)} <span class="fg">${fmtNum(foodG(f))} g</span></button>`;
+function foodChip(f, offMeal = false) {
+  return `<button type="button" class="chip food-chip${offMeal ? ' off-meal' : ''}" data-food="${esc(f.id)}" data-name="${esc(normTxt(f.name))}" title="${esc(f.portion || '')}"${offMeal ? ' hidden' : ''}>${esc(f.name)} <span class="fg">${fmtNum(foodG(f))} g</span></button>`;
+}
+
+// Pesquisa sem maiúsculas nem acentos, e o plural também serve: "macas" encontra "Maçã"
+const normTxt = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const wordHit = (name, w) => name.includes(w) || (w.length > 3 && /s$/.test(w) && [w.replace(/oes$/, 'ao'), w.replace(/es$/, ''), w.slice(0, -1)].some((x) => name.includes(x)));
+
+// Mostra só os alimentos que batem com a pesquisa; sem pesquisa, volta às secções desta refeição
+function applySearch(pick) {
+  const inp = pick.querySelector('[data-food-search]');
+  const q = normTxt(inp ? inp.value.trim() : '');
+  pick.classList.toggle('searching', !!q);
+  let hits = 0;
+  for (const sec of pick.querySelectorAll('.food-sec')) {
+    let any = false;
+    for (const c of sec.querySelectorAll('.food-chip')) {
+      const show = q ? q.split(/\s+/).every((w) => wordHit(c.dataset.name, w)) : !c.classList.contains('off-meal');
+      c.hidden = !show;
+      if (show) any = true;
+      if (q && show) hits++;
+    }
+    sec.hidden = !any;
+    sec.open = q ? any : openSecs.has(sec.dataset.sec);
+  }
+  const top = pick.querySelector('.food-top');
+  if (top) top.hidden = !!q;
+  const none = pick.querySelector('.food-none');
+  if (none) none.hidden = !q || hits > 0;
+  // Sem resultados: o nome passa para "Outro alimento", para o juntares logo
+  const what = pick.querySelector('[data-form="food-add"] [name="what"]');
+  if (what && q && !hits && !what.dataset.touched) what.value = inp.value.trim();
 }
 
 // Alimento registado: carregar no nome muda as porções; o × tira-o
@@ -165,14 +285,20 @@ export function mealTotals(h) {
 }
 
 // Escolha de alimentos. meal fixa (painel das refeições) ou escolhida aqui (bloco da proteína).
+// Em cima, os mais usados nesta refeição; depois as secções (fechadas, com o número de alimentos) e a pesquisa,
+// que procura em todos os alimentos, mesmo os que não costumam entrar nesta refeição.
 export function foodPicker(meal = null) {
-  // Só os alimentos desta refeição (nada de bacalhau ao pequeno-almoço) e os que já registaste nela
-  const foods = catalog(meal || pickMeal || mealAt()).filter((f) => f.hint || f.mealUses > 0);
-  // À vista: os primeiros (o que já comeste nesta refeição primeiro); o resto fica em "Mais alimentos"
-  const top = foods.slice(0, TOP_MEAL);
-  const topIds = new Set(top.map((f) => f.id));
-  const rest = foods.filter((f) => !topIds.has(f.id));
-  const cur = pickMeal || mealAt();
+  const cur = meal || pickMeal || mealAt();
+  const foods = catalog(cur);
+  const inMeal = (f) => f.hint || f.mealUses > 0;
+  const top = foods.filter((f) => f.mealUses > 0).slice(0, TOP_MEAL);
+  const order = SECTION_ORDER[cur] || SECTION_ORDER.almoco;
+  const secs = order.map((id) => {
+    const sec = FOOD_SECTIONS.find((x) => x.id === id);
+    const items = foods.filter((f) => (f.cat || 'custom') === id);
+    const n = items.filter(inMeal).length;
+    return { ...sec, items, n };
+  }).filter((x) => x.items.length);
   return `<div class="food-pick" ${meal ? `data-meal-scope="${meal}"` : ''}>
     ${meal ? '' : `<div class="mult-row" role="group" aria-label="Refeição">
       <span class="muted small">Refeição</span>
@@ -183,8 +309,13 @@ export function foodPicker(meal = null) {
       ${qtyControl(mult, 'pick')}
       <span class="muted small">depois carrega no alimento</span>
     </div>
-    <div class="chips">${top.map(foodChip).join('')}</div>
-    ${rest.length ? `<details class="prot-ref"><summary>Mais alimentos</summary><div class="chips">${rest.map(foodChip).join('')}</div></details>` : ''}
+    <input type="search" class="input food-search" data-food-search placeholder="Procurar alimento (ex.: frango, morangos)" autocomplete="off" aria-label="Procurar alimento">
+    ${top.length ? `<div class="food-top"><span class="muted small">Mais usados ${MEAL_AT[cur] || ''}</span><div class="chips">${top.map((f) => foodChip(f)).join('')}</div></div>` : ''}
+    ${secs.map((x) => `<details class="food-sec" data-sec="${x.id}"${x.n ? '' : ' hidden'}${openSecs.has(x.id) && x.n ? ' open' : ''}>
+      <summary>${esc(x.name)} <span class="muted small">${x.n}</span></summary>
+      <div class="chips">${x.items.map((f) => foodChip(f, !inMeal(f))).join('')}</div>
+    </details>`).join('')}
+    <p class="muted small food-none" hidden>Nada encontrado. Junta-o em «Outro alimento», aqui em baixo.</p>
     <button type="button" class="link small food-manage" data-food-manage>Gerir alimentos${(E.S().hiddenFoods || []).length ? ` (${(E.S().hiddenFoods || []).length} ${(E.S().hiddenFoods || []).length === 1 ? 'escondido' : 'escondidos'})` : ''}</button>
     <form class="prot-form" data-form="food-add">
       <input name="what" autocomplete="off" class="input prot-what" placeholder="Outro alimento" aria-label="Nome do alimento">
@@ -193,6 +324,7 @@ export function foodPicker(meal = null) {
     </form>
   </div>`;
 }
+const MEAL_AT = { pa: 'ao pequeno-almoço', almoco: 'ao almoço', lanche: 'ao lanche', jantar: 'ao jantar' };
 
 // Lista do dia agrupada por refeição
 function eatenByMeal(h) {
@@ -432,7 +564,19 @@ export function bindProtein(root, isoDefault) {
     if (pm) {
       e.preventDefault();
       pickMeal = pm.dataset.pickMeal;
-      setRow(root, 'data-pick-meal', pickMeal);
+      // Refaz a lista para a refeição escolhida (mais usados e secções mudam), sem perder o que já escreveste
+      const fp = pm.closest('.food-pick');
+      if (!fp) { setRow(root, 'data-pick-meal', pickMeal); return; }
+      const keep = [...fp.querySelectorAll('input')].map((i) => [i.name || i.className, i.value, i.dataset.touched]);
+      const tmp = document.createElement('div');
+      tmp.innerHTML = foodPicker();
+      const nfp = tmp.firstElementChild;
+      fp.replaceWith(nfp);
+      for (const [k, v, t] of keep) {
+        const i = [...nfp.querySelectorAll('input')].find((x) => (x.name || x.className) === k);
+        if (i && !i.hasAttribute('data-qty-input')) { i.value = v; if (t) i.dataset.touched = t; }
+      }
+      applySearch(nfp);
       return;
     }
     const fb = e.target.closest('[data-food]');
@@ -460,6 +604,19 @@ export function bindProtein(root, isoDefault) {
       save(iso, { protein: total }, `Proteína (${dayTxt(iso).toLowerCase()}): ${fmtNum(total)} g`);
     }
   });
+  // Pesquisa de alimentos
+  root.addEventListener('input', (e) => {
+    const si = e.target.closest('[data-food-search]');
+    if (si) { applySearch(si.closest('.food-pick')); return; }
+    const w = e.target.closest('[data-form="food-add"] [name="what"]');
+    if (w) w.dataset.touched = w.value ? '1' : '';
+  });
+  // Lembrar as secções abertas (o evento toggle não sobe, por isso apanha-se na descida)
+  root.addEventListener('toggle', (e) => {
+    const sec = e.target.closest && e.target.closest('.food-sec');
+    if (!sec || sec.closest('.food-pick.searching')) return;
+    if (sec.open) openSecs.add(sec.dataset.sec); else openSecs.delete(sec.dataset.sec);
+  }, true);
   // Porções escritas à mão no seletor
   root.addEventListener('input', (e) => {
     const inp = e.target.closest('[data-qty-ctl="pick"] [data-qty-input]');

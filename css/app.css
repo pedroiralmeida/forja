@@ -883,3 +883,14 @@ body.has-rest .theme-fab { bottom: calc(var(--nav-h) + 84px + env(safe-area-inse
 .demo { margin: 8px 0 10px; }
 .demo iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 10px; background: #000; display: block; }
 .demo-bar { display: flex; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
+
+/* Escolha de alimentos: pesquisa, mais usados e secções */
+.food-search { width: 100%; margin: 6px 0 8px; }
+.food-top { margin-bottom: 6px; }
+.food-top .chips { margin-top: 4px; }
+.food-sec { border-top: 1px solid var(--line); }
+.food-sec summary { cursor: pointer; padding: 9px 2px; font-weight: 600; font-size: 15px; list-style-position: inside; }
+.food-sec summary .muted { font-weight: 500; margin-left: 4px; }
+.food-sec .chips { padding: 2px 0 10px; }
+.food-pick .food-manage { margin-top: 8px; }
+.food-none { margin: 8px 0; }
