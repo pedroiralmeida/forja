@@ -54,7 +54,7 @@ export const FOODS = [
   // Ovos e lacticínios
   { id: 'ovo', cat: 'lact', name: 'Ovo', portion: '1 ovo', g: 6, meals: ['pa', 'almoco', 'jantar'] },
   { id: 'claras', cat: 'lact', name: 'Claras de ovo', portion: '3 claras', g: 10, meals: ['pa', 'almoco', 'jantar'] },
-  { id: 'leite', cat: 'lact', name: 'Leite', portion: '1 copo (250 ml)', g: 16, meals: PL },
+  { id: 'leite', cat: 'lact', name: 'Leite', portion: '500 ml', g: 16, meals: PL },
   { id: 'leite_choc', cat: 'lact', name: 'Leite com chocolate', portion: '1 copo (250 ml)', g: 8, meals: PL },
   { id: 'iogurte', cat: 'lact', name: 'Iogurte natural', portion: '1 iogurte (125 g)', g: 5, meals: PL },
   { id: 'iogurte_grego', cat: 'lact', name: 'Iogurte grego', portion: '1 iogurte (~120 g)', g: 8, meals: PL },

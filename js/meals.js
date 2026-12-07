@@ -13,12 +13,12 @@ const MEALS = MEAL_SLOTS;
 // menos o que já registaste como comido.
 const OPTIONS = {
   pa: [
-    { id: 'pa-papa', text: 'Papa de aveia no shaker: 300 ml de leite, 45 g de aveia e 1 medida de whey. Uma banana à parte.', items: [['leite', 1.2], ['aveia', 1], ['whey', 1], ['banana', 1]], needs: ['oats', 'whey'] },
-    { id: 'pa-shake', text: 'Leite com whey no shaker (300 ml de leite e 1 medida) e pão com queijo.', items: [['leite', 1.2], ['whey', 1], ['pao', 1], ['queijo', 1]], needs: ['whey'] },
-    { id: 'pa-ovos', text: '2 ovos mexidos, pão e um copo de leite.', items: [['ovo', 2], ['pao', 1], ['leite', 1]] },
-    { id: 'pa-sandes', text: 'Pão com queijo e fiambre de peru, um copo de leite e uma banana.', items: [['pao', 1], ['queijo', 1], ['fiambre_peru', 0.5], ['leite', 1], ['banana', 1]] },
-    { id: 'pa-aveia-pb', text: 'Aveia com leite (300 ml), uma colher de manteiga de amendoim e uma banana.', items: [['leite', 1.2], ['aveia', 1], ['manteiga_amendoim', 1], ['banana', 1]], needs: ['oats', 'pb'] },
-    { id: 'pa-paes', text: 'Um pão com fiambre de peru, um pão com queijo, um copo de leite e uma banana.', items: [['pao_fiambre', 1], ['pao_queijo', 1], ['leite', 1], ['banana', 1]] },
+    { id: 'pa-papa', text: 'Papa de aveia no shaker: 500 ml de leite, 45 g de aveia e 1 medida de whey. Uma banana à parte.', items: [['leite', 1], ['aveia', 1], ['whey', 1], ['banana', 1]], needs: ['oats', 'whey'] },
+    { id: 'pa-shake', text: 'Leite com whey no shaker (500 ml de leite e 1 medida) e pão com queijo.', items: [['leite', 1], ['whey', 1], ['pao', 1], ['queijo', 1]], needs: ['whey'] },
+    { id: 'pa-ovos', text: '2 ovos mexidos, pão e 500 ml de leite.', items: [['ovo', 2], ['pao', 1], ['leite', 1]] },
+    { id: 'pa-sandes', text: 'Pão com queijo e fiambre de peru, 500 ml de leite e uma banana.', items: [['pao', 1], ['queijo', 1], ['fiambre_peru', 0.5], ['leite', 1], ['banana', 1]] },
+    { id: 'pa-aveia-pb', text: 'Aveia com leite (500 ml), uma colher de manteiga de amendoim e uma banana.', items: [['leite', 1], ['aveia', 1], ['manteiga_amendoim', 1], ['banana', 1]], needs: ['oats', 'pb'] },
+    { id: 'pa-paes', text: 'Um pão com fiambre de peru, um pão com queijo, 500 ml de leite e uma banana.', items: [['pao_fiambre', 1], ['pao_queijo', 1], ['leite', 1], ['banana', 1]] },
   ],
   almoco: [
     { id: 'al-casa', text: 'O que houver em casa: 1 a 2 palmas da mão de carne ou peixe (por exemplo, 2 bifes de peru), um prato de arroz, massa ou batata, legumes e uma peça de fruta.', items: [['carne', 1], ['arroz', 1], ['brocolos', 1], ['pera', 1]], tip: 'Se houver pouca carne ou peixe, junta 2 ovos ou uma lata de atum. Se ficares com sono a seguir, come um pouco menos de arroz agora e reforça o lanche.' },
@@ -28,10 +28,10 @@ const OPTIONS = {
     { id: 'la-atum', text: 'Pão com uma lata de atum e uma banana.', items: [['pao', 1], ['atum', 1], ['banana', 1]], needs: ['atum'] },
     { id: 'la-yopro', text: 'Um YoPro e uma banana.', items: [['yopro', 1], ['banana', 1]], needs: ['yopro'] },
     { id: 'la-sandes', text: 'Sandes de queijo e fiambre de peru e um punhado de amêndoas.', items: [['pao', 1], ['queijo', 1], ['fiambre_peru', 0.5], ['amendoas', 1]] },
-    { id: 'la-aveia', text: 'Aveia com leite (300 ml) e uma colher de manteiga de amendoim. Boa 1 a 2 horas antes do treino.', items: [['leite', 1.2], ['aveia', 1], ['manteiga_amendoim', 1]], needs: ['oats', 'pb'] },
+    { id: 'la-aveia', text: 'Aveia com leite (500 ml) e uma colher de manteiga de amendoim. Boa 1 a 2 horas antes do treino.', items: [['leite', 1], ['aveia', 1], ['manteiga_amendoim', 1]], needs: ['oats', 'pb'] },
     { id: 'la-iogurte', text: 'Iogurte grego, um punhado de nozes ou amêndoas e uma peça de fruta.', items: [['iogurte_grego', 1], ['amendoas', 1], ['maca', 1]] },
     { id: 'la-paes', text: 'Um pão com fiambre de peru, um pão com queijo e uma banana.', items: [['pao_fiambre', 1], ['pao_queijo', 1], ['banana', 1]] },
-    { id: 'la-pb', text: 'Pão com manteiga de amendoim, um copo de leite e uma banana.', items: [['pao', 1], ['manteiga_amendoim', 1], ['leite', 1], ['banana', 1]], needs: ['pb'] },
+    { id: 'la-pb', text: 'Pão com manteiga de amendoim, 500 ml de leite e uma banana.', items: [['pao', 1], ['manteiga_amendoim', 1], ['leite', 1], ['banana', 1]], needs: ['pb'] },
   ],
   jantar: [
     { id: 'ja-casa', text: 'O que houver em casa: 1 a 2 palmas da mão de carne ou peixe, sopa, legumes e um pouco de pão, arroz ou batata.', items: [['carne', 1], ['sopa', 1], ['pao', 0.5]] },
