@@ -838,11 +838,10 @@ function buildBenchNextTop(slot, exId, o) {
     setObj('top', o.w, o.reps, { tReps: `${o.reps}`, tRPE: o.rpe }),
     ...Array.from({ length: slot.backSets }, () => setObj('back', back, slot.backReps, { tReps: `${slot.backReps}`, tRPE: slot.backRPE, auto: true })),
   ];
-  const note = `Hoje a série principal é ${fmtNum(o.w)} kg × ${o.reps}, perto do máximo (RPE ${fmtNum(o.rpe)}). `
-    + `Aquece até ${fmtNum(o.check)} kg × 1: se subir rápido e o cotovelo não doer, faz os ${fmtNum(o.w)} kg com alguém a ajudar (spotter). `
+  const note = `Hoje a série principal é ${fmtNum(o.w)} kg × ${o.reps}, perto do máximo (RPE ${fmtNum(o.rpe)}), com alguém a ajudar (spotter). `
+    + `O último aquecimento, ${fmtNum(o.check)} kg × 1, decide: se subir rápido, vais aos ${fmtNum(o.w)} kg; se sair pesado, a série principal passa a ${fmtNum(o.fallback)} kg. `
     + `Se a 2.ª rep sair muito lenta, para aí: ${fmtNum(o.w)} × 2 também conta. `
-    + `Se os ${fmtNum(o.check)} kg saírem pesados ou o cotovelo der sinal, muda o peso da série principal para ${fmtNum(o.fallback)} kg. `
-    + `Descansa 4 a 5 minutos antes das ${slot.backSets} séries de ${slot.backReps}, que se ajustam ao que fizeres na principal. Marca o RPE com honestidade: é ele que decide o peso do próximo Supera A.`;
+    + `Descansa 4 a 5 minutos antes das ${slot.backSets} séries de ${slot.backReps}, que se ajustam ao que fizeres na principal. Filma a série principal de lado, à altura do banco.`;
   return { sets: [...warm, ...sets], note, target: `1×${o.reps} a ${fmtNum(o.w)} kg + ${slot.backSets}×${slot.backReps}` };
 }
 
