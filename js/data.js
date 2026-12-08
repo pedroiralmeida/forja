@@ -6,13 +6,13 @@ export const EX = {
   bench: {
     name: 'Bench press', kind: 'barbell', tier: 'main', group: 'peito',
     cues: [
-      'Arco, 1.º passo: junta as omoplatas e puxa-as para baixo, como se as metesses nos bolsos de trás. Encosta bem a parte de cima das costas ao banco e não as deixes subir ao tirar a barra.',
-      'Arco, 2.º passo: leva o peito na direção da barra, a pensar em subir o esterno (o osso no meio do peito).',
-      'Arco, 3.º passo: só no fim é que puxas os pés para trás e fazes força com as pernas, para segurar essa posição.',
-      'O arco tem de ser consequência do peito subir, e não de empurrares a barriga para cima.',
-      'Cotovelos a cerca de 45° do tronco na descida, nem colados ao corpo nem abertos em T. Ajuda tentar "partir a barra ao meio".',
-      'Desce controlado, cerca de 1 s em todas as reps (também nas últimas), e sobe com intenção.',
-      'Barra na base da palma, com o pulso direito.',
+      'Montagem por esta ordem: pés, mãos, arco. Pés no sítio, calcanhares no chão.',
+      'Mãos: barra na base da palma, nós dos dedos para cima, aperta com força. A partir daqui as mãos não mexem.',
+      'Arco: com as mãos presas, puxa-te para debaixo da barra. Omoplatas juntas e para baixo, peito para cima, pés a empurrar o chão para trás. O peito sobe pelas costas de cima, não por dobrar a lombar.',
+      'Tira a barra sem os ombros subirem.',
+      'Cotovelos por baixo da barra, a cerca de 45° do tronco. Ajuda tentar "partir a barra ao meio".',
+      'Desce controlado, cerca de 1 s em todas as reps, e sobe com intenção.',
+      'Pulso um pouco dobrado não faz mal: a barra tem de ficar por cima do antebraço.',
     ],
   },
   bench_paused: {
@@ -408,7 +408,7 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-export const APP_VERSION = '1.40.3';
+export const APP_VERSION = '1.41.0';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 

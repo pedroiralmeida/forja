@@ -732,6 +732,7 @@ function setObj(kind, w, reps, extra = {}) {
   return { kind, w, reps, rpe: null, done: false, ...extra };
 }
 
+// heavy: single a ~85%; 'top': também um single a ~90% antes da série principal, para testar a montagem com peso a sério
 export function warmups(exId, W, heavy) {
   const bar = S().bar;
   const out = [];
@@ -747,6 +748,7 @@ export function warmups(exId, W, heavy) {
   add(W * 0.5, 5);
   add(W * 0.7, 3);
   if (heavy) add(W * 0.85, 1);
+  if (heavy === 'top') add(W * 0.9, 1);
   return out;
 }
 
@@ -813,7 +815,7 @@ function buildTopBackoff(slot, exId, deload) {
     ];
   }
   const firstW = sets[0].w;
-  return { sets: [...warmups(exId, firstW, !deload), ...sets], note, target: deload ? `${sets.length}×${slot.backReps}` : `1×${slot.topReps} @ RPE ${slot.topRPE} + ${slot.backSets}×${slot.backReps}` };
+  return { sets: [...warmups(exId, firstW, deload ? false : 'top'), ...sets], note, target: deload ? `${sets.length}×${slot.backReps}` : `1×${slot.topReps} @ RPE ${slot.topRPE} + ${slot.backSets}×${slot.backReps}` };
 }
 
 // Série principal combinada (BENCH_NEXT_TOP): primeiro Supera A entre from e until, enquanto não houver
@@ -891,7 +893,7 @@ function buildBenchTarget(slot, exId) {
   const bt = BENCH_TARGET;
   const back = backoffWeight(slot, exId, null);
   const sets = [
-    ...warmups(exId, bt.w, true),
+    ...warmups(exId, bt.w, 'top'),
     setObj('top', bt.w, bt.reps, { tReps: `${bt.reps}`, tRPE: bt.rpe, target: true }),
     ...Array.from({ length: slot.backSets }, () => setObj('back', back, slot.backReps, { tReps: `${slot.backReps}`, tRPE: slot.backRPE, auto: true })),
   ];
