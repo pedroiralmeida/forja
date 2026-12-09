@@ -1052,7 +1052,7 @@ function buildSkill(slot, deload) {
       ex: d.ex,
       mode: 'skill',
       target: `${n}×${range}`,
-      note: i === 0 ? `Fase ${stage.n} do muscle-up (${stage.name.toLowerCase()}). Aquece os pulsos primeiro. Escreve as reps que fizeste de facto (0 se falhaste) e descansa 2 min entre séries.${pausedNote}` : '',
+      note: i === 0 ? `Fase ${stage.n} do muscle-up (${stage.name.toLowerCase()}). Aquece primeiro os pulsos e faz 1 série de 5 pull-ups fáceis. Escreve as reps que fizeste de facto (0 se falhaste) e descansa 2 min entre séries.${pausedNote}` : '',
       sets: Array.from({ length: n }, () => setObj('work', null, null, { tReps: range, ...(band ? { band } : {}) })),
     };
   }).map((e) => ({ ...e, prescribed: prescribedOf(e.sets) }));
