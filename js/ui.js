@@ -28,6 +28,8 @@ export const icons = {
   info: P('M12 11v6M12 7.5v.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z'),
   play: P('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM10 8.5v7l5.5-3.5z'),
   swap: P('M7 7h12l-3-3M17 17H5l3 3'),
+  up: P('M12 19V5M6 11l6-6 6 6'),
+  down: P('M12 5v14M6 13l6 6 6-6'),
   close: P('M6 6l12 12M18 6L6 18'),
   back: P('M15 5l-7 7 7 7'),
   trash: P('M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12'),

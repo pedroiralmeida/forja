@@ -185,6 +185,8 @@ function entryCard(entry, ei, session, mode) {
         ${info.cues && info.cues.length ? `<button class="icon-btn" data-act="cues" aria-label="Técnica" aria-expanded="${openCues.has(entry.key)}">${icons.info}</button>` : ''}
         ${alts ? `<button class="icon-btn" data-act="swap" aria-label="Trocar exercício">${icons.swap}</button>` : ''}
         ${!anyDone ? `<button class="icon-btn" data-act="remove-ex" aria-label="Remover exercício">${icons.trash}</button>` : ''}
+        ${ei > 0 ? `<button class="icon-btn" data-act="move-up" aria-label="Fazer mais cedo">${icons.up}</button>` : ''}
+        ${ei < session.exercises.length - 1 ? `<button class="icon-btn" data-act="move-down" aria-label="Fazer mais tarde">${icons.down}</button>` : ''}
       </div>
     </header>
     ${mode === 'active' ? E.remindersFor(entry.ex, session.date)
@@ -422,6 +424,15 @@ export function renderWorkout(root, { mode = 'active', id } = {}) {
         save(mode);
         redrawCard(ei);
       }
+    } else if (act === 'move-up' || act === 'move-down') {
+      // Muda a ordem dos exercícios só neste treino (ex.: chest-to-bar antes das explosive)
+      const to = act === 'move-up' ? ei - 1 : ei + 1;
+      if (to < 0 || to >= session.exercises.length) return;
+      [session.exercises[ei], session.exercises[to]] = [session.exercises[to], session.exercises[ei]];
+      save(mode);
+      draw();
+      document.querySelector(`[data-card="${to}"]`)?.scrollIntoView({ block: 'center' });
+      toast(`${E.exInfo(entry.ex, entry).name} passou ${act === 'move-up' ? 'para antes' : 'para depois'} de ${E.exInfo(session.exercises[ei].ex, session.exercises[ei]).name}.`);
     } else if (act === 'remove-ex') {
       const ok = await confirmDialog(`Remover ${E.exInfo(entry.ex, entry).name} deste treino?`, { ok: 'Remover' });
       if (ok) {
