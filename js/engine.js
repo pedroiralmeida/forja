@@ -1028,9 +1028,10 @@ function buildReps(slot, exId, deload) {
 
 function lastBand() {
   const l = lastForExercise('mu_band');
-  if (!l) return 'média';
-  const ws = workSets(l.entry);
   const strongest = bandList().slice(-1)[0];
+  // Primeira vez: começa pela banda mais forte que tens
+  if (!l) return strongest ? strongest.label : 'média';
+  const ws = workSets(l.entry);
   return (ws[ws.length - 1] && ws[ws.length - 1].band) || (strongest ? strongest.label : 'média');
 }
 

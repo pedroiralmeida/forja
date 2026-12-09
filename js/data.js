@@ -122,9 +122,17 @@ export const EX = {
 'No fim, trava até aos braços esticados. Não caias: o esticão faz mal aos cotovelos e aos ombros.', 'Sente onde os pulsos rodam por cima da barra.', 'Faz só as reps marcadas, mesmo que a descida esteja fácil: aqui o limite são os cotovelos e os pulsos, não a força. Se doerem, para.', 'RPE: escreve 10 se não conseguiste travar a descida e o corpo caiu na transição. Só as séries com RPE 9 ou menos contam como controladas para o marco.'],
   },
   mu_band: {
-    name: 'Band-assisted muscle-ups', kind: 'band', tier: 'skill', group: 'skill',
-    note: 'banda presa na barra, sob os joelhos ou pés',
-    cues: ['Pegada falsa: pulso por cima da barra desde o início.', 'Usa a banda mais leve que te deixe fazer reps limpas.', 'Puxa para trás e à volta da barra, não na vertical.', 'Passa os cotovelos por cima depressa.'],
+    name: 'Banded muscle-ups', kind: 'band', tier: 'skill', group: 'skill',
+    note: 'pegada normal, sem false grip; banda presa na barra e debaixo dos pés',
+    cues: [
+      'Pegada normal, sem false grip: mãos por cima da barra, nós dos dedos para cima, polegar à volta da barra e pulso direito. Na passagem, a mão roda por cima da barra até a palma ficar em cima, para o dip.',
+      'Mãos secas: magnésio líquido antes de começares e outra vez entre séries.',
+      'Começa um pouco atrás da barra e mira um ponto um pouco à frente dela, onde o balanço acaba. Corpo direito dos pés às mãos: glúteos e barriga apertados, pernas juntas.',
+      'Empurra a barra para baixo e sai do chão com um pequeno salto, em hollow (pontas dos pés esticadas). À frente, fica o mais comprido possível, como se carregasses num botão com as pontas dos pés: braços, cara, barriga e pernas em linha com a banda.',
+      'Logo a seguir, de braços esticados, empurra a barra para baixo e para longe, como nos hollow pulls, e quase ao mesmo tempo puxa-a para a cabeça. Leva os antebraços para a frente, para abrires espaço entre ti e a barra.',
+      'No ponto mais alto, puxa-te com força como numa remada e atira a cabeça e o peito por cima da barra, como uma cabeçada. Depois roda os cotovelos por cima das mãos, com a barra encostada ao peito, e estica os braços.',
+      'Desce com controlo. Filma de lado: o vídeo mostra se ficas em linha com a banda.',
+    ],
   },
   australian_pull: {
     name: 'Australian pull-ups explosivas', kind: 'bodyweight', tier: 'secondary', group: 'costas',
@@ -408,7 +416,7 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-export const APP_VERSION = '1.41.1';
+export const APP_VERSION = '1.42.0';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
@@ -438,9 +446,11 @@ export const ESTADIO_ONE_OFF = { date: '2026-12-01', sbdToWeighted: true };
 export const MU_STAGES = [
   {
     n: 1, name: 'Fundação',
-    goal: '5 chest-to-bar seguidos e 8 straight bar dips. As muscle-up negatives ficam para a fase 2, quando já puxares acima do peito.',
+    goal: '5 chest-to-bar seguidos e 8 straight bar dips, com a técnica do muscle-up treinada com banda. As muscle-up negatives ficam para a fase 2, quando já puxares acima do peito.',
+    // 09/12: tentativas de muscle-up com banda no início de todos os treinos do Estádio (pedido do Pedro), antes das explosive pull-ups
     main: [
-      { ex: 'explosive_pull', sets: 5, min: 3, max: 3 },
+      { ex: 'mu_band', sets: 5, min: 1, max: 1 },
+      { ex: 'explosive_pull', sets: 3, min: 3, max: 3 },
     ],
     secondary: [{ ex: 'explosive_pull', sets: 4, min: 3, max: 3 }],
     light: [{ ex: 'mu_low_bar', sets: 3, min: 5, max: 5 }],
