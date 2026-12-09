@@ -96,7 +96,7 @@ export const EX = {
       'Cotovelos presos: junto ao corpo ou, no máximo, a 45°. Nunca abertos para os lados.',
       'Cabeça alinhada com o corpo, a olhar um pouco à frente.',
       'Abdominais e glúteos apertados, com a bacia encaixada (retroversão: o cóccix aponta para baixo e a lombar não arqueia).',
-      'Pernas esticadas e juntas, com os pés a apontar para baixo.',
+      'Pernas esticadas e juntas, ligeiramente à frente do corpo, para não perderes o equilíbrio.',
       'Ao descer, dobra os braços junto ao corpo e inclina o tronco para a frente.',
       'Desce o mais que conseguires sem dor: a barra deve tocar na parte de baixo do peito. Depois sobe até os braços ficarem esticados.',
       'Se conseguires, faz uma pausa de 1 s em baixo e outra em cima.',
@@ -416,7 +416,7 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-export const APP_VERSION = '1.43.0';
+export const APP_VERSION = '1.43.1';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
