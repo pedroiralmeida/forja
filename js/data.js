@@ -123,15 +123,17 @@ export const EX = {
   },
   mu_band: {
     name: 'Banded muscle-ups', kind: 'band', tier: 'skill', group: 'skill',
-    note: 'pegada normal, sem false grip; banda presa na barra e debaixo dos pés',
+    note: 'pegada normal, sem false grip; elástico na barra e os dois pés dentro dele',
+    demo: { yt: 'YCUTqbI9sC4', start: 212, end: 240, credit: 'Level Up With Lydia, «Muscle-Up Guide | Complete TECHNIQUE BREAKDOWN with bands»' },
     cues: [
       'Pegada normal, sem false grip: mãos por cima da barra, nós dos dedos para cima, polegar à volta da barra e pulso direito. Na passagem, a mão roda por cima da barra até a palma ficar em cima, para o dip.',
       'Mãos secas: magnésio líquido antes de começares e outra vez entre séries.',
-      'Começa um pouco atrás da barra e mira um ponto um pouco à frente dela, onde o balanço acaba. Corpo direito dos pés às mãos: glúteos e barriga apertados, pernas juntas.',
-      'Empurra a barra para baixo e sai do chão com um pequeno salto, em hollow (pontas dos pés esticadas). À frente, fica o mais comprido possível, como se carregasses num botão com as pontas dos pés: braços, cara, barriga e pernas em linha com a banda.',
-      'Logo a seguir, de braços esticados, empurra a barra para baixo e para longe, como nos hollow pulls, e quase ao mesmo tempo puxa-a para a cabeça. Leva os antebraços para a frente, para abrires espaço entre ti e a barra.',
-      'No ponto mais alto, puxa-te com força como numa remada e atira a cabeça e o peito por cima da barra, como uma cabeçada. Depois roda os cotovelos por cima das mãos, com a barra encostada ao peito, e estica os braços.',
-      'Desce com controlo. Filma de lado: o vídeo mostra se ficas em linha com a banda.',
+      'Elástico à volta da barra e os dois pés dentro dele, juntos (com um pé só, o corpo roda). Os pés ficam no elástico até ao fim, também na passagem e no dip.',
+      'Marca dois pontos no chão: um um pouco atrás da barra, onde começas, e outro um pouco à frente, onde as pontas dos pés devem chegar no fim do balanço.',
+      'Corpo direito, com glúteos e barriga apertados e pernas juntas. Empurra a barra para baixo e sai do chão com um pequeno salto, em hollow (pontas dos pés esticadas).',
+      'À frente, fica o mais comprido possível, como se carregasses num botão com as pontas dos pés: braços, cabeça, barriga e pernas em linha com o elástico, com a cabeça entre os braços e não atrás deles.',
+      'Logo a seguir, de braços esticados, empurra a barra para baixo e para longe, como nos hollow pulls, e quase ao mesmo tempo puxa-a para a cabeça, com os antebraços a ir para a frente.',
+      'No ponto mais alto, puxa-te com força como numa remada e atira a cabeça e o peito por cima da barra, como uma cabeçada. Roda os cotovelos por cima das mãos, com a barra encostada ao peito, e estica os braços. Desce com controlo e filma de lado.',
     ],
   },
   australian_pull: {
@@ -416,7 +418,7 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-export const APP_VERSION = '1.42.0';
+export const APP_VERSION = '1.42.1';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
