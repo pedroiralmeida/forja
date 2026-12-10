@@ -996,7 +996,11 @@ function buildDouble(slot, exId, deload) {
 }
 
 function buildReps(slot, exId, deload) {
-  const hist = lastEntries(slot.id, exId);
+  // A referência é a vez mais recente deste exercício, mesmo que tenha sido noutro dia (E1/E2):
+  // os straight bar dips de quarta contam para o treino de sábado.
+  let hist = lastEntries(slot.id, exId);
+  const lx = lastForExercise(exId);
+  if (lx && !lx.session.deload && (!hist.length || lx.session.id !== hist[0].session.id) && (!hist.length || (lx.session.date + (lx.session.startedAt || 0)) > (hist[0].session.date + (hist[0].session.startedAt || 0)))) hist = [lx, ...hist];
   const range = slot.min === slot.max ? `${slot.min}` : `${slot.min}–${slot.max}`;
   let reps = Array(slot.sets).fill(slot.min);
   let note = slot.note || `Reps limpas, todas iguais. Para quando a técnica falhar.`;
@@ -1009,8 +1013,11 @@ function buildReps(slot, exId, deload) {
       reps = Array.from({ length: slot.sets }, (_, i) => Math.max(1, Math.min(slot.max, ws[i] ? ws[i].reps : (ws[ws.length - 1] || {}).reps || slot.min)));
       note = 'Da última vez foste à falha (RPE 10). Hoje para com 1 a 2 reps de reserva (RPE 8), mesmo que faças menos reps do que a gama pede.';
     } else {
-      reps = Array.from({ length: slot.sets }, (_, i) => clamp((ws[i] ? ws[i].reps : slot.min) + 1, slot.min, slot.max));
-      note = allMax ? 'Já fazes o topo da gama: mantém e foca-te em reps mais explosivas.' : 'Tenta mais uma rep por série.';
+      // O mesmo objetivo em todas as séries: a mediana das reps da última vez, +1
+      const sorted = ws.map((x) => x.reps || 0).sort((a, b) => a - b);
+      const r = clamp(Math.round(sorted[Math.floor((sorted.length - 1) / 2)] || slot.min) + 1, slot.min, slot.max);
+      reps = Array(slot.sets).fill(r);
+      note = allMax ? 'Já fazes o topo da gama: mantém e foca-te em reps mais explosivas.' : `Da última vez: ${ws.map((x) => x.reps).join(', ')}. Hoje: ${r} reps em todas as séries.`;
     }
     if (slot.note) note = `${slot.note} ${note}`;
   }
