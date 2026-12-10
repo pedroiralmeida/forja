@@ -154,7 +154,7 @@ function weekDots(st, today) {
     const t = d.plan === 'supera' || d.plan === 'estadio';
     const kind = d.status === 'feito' || d.status === 'extra' ? 'done' : d.status === 'falhado' ? 'miss' : t || E.isFlex(d.plan) ? 'todo' : 'rest';
     const letter = WEEKDAYS[new Date(isoToMs(d.date)).getDay()].slice(0, 3);
-    const what = E.isFlex(d.plan) ? 'reposição' : PLACE_NAME[d.plan] || d.plan;
+    const what = d.plan === 'livre-supera' ? 'reposição no Supera' : E.isFlex(d.plan) ? 'reposição' : PLACE_NAME[d.plan] || d.plan;
     return `<span class="wd ${kind} ${d.date === today ? 'today' : ''} ${E.isFlex(d.plan) ? 'flex' : ''}" title="${esc(`${fmtDate(d.date)}: ${what}, ${lbl[d.status] || ''}`)}"><i>${letter}</i></span>`;
   }).join('')}</div>`;
 }
@@ -285,13 +285,13 @@ export function renderToday(root) {
   if (!active && missed.length) {
     const m = missed[0];
     html += `<section class="banner miss-banner"><div><strong>${esc(weekdayName(m.date).replace(/^./, (c) => c.toUpperCase()))}, ${esc(fmtDate(m.date))}: treino do ${PLACE_NAME[m.plan]} sem registo</strong>
-      <p>Faltar acontece; a app retoma onde ficaste${E.weekStatus(today).days.some((d) => E.isFlex(d.plan) && d.date >= today) ? ' e o fim de semana serve para repor' : ''}. Diz o que aconteceu, para ficar no histórico.</p></div>
+      <p>Faltar acontece; a app retoma onde ficaste${E.weekStatus(today).days.some((d) => E.isFlex(d.plan) && d.date >= today) ? ' e há dias de reposição esta semana' : ''}. Diz o que aconteceu, para ficar no histórico.</p></div>
       <div class="banner-actions"><button class="btn secondary small" data-act="miss-reason" data-date="${m.date}">Registar motivo</button><button class="btn ghost small" data-act="miss-none" data-date="${m.date}">Sem motivo</button></div></section>`;
   }
 
   if (!active && skippedToday) {
     const st = E.weekStatus(today);
-    html += `<section class="banner"><div><strong>Hoje fica sem treino</strong><p>Motivo: ${esc(E.reasonLabel(noteToday.reason))}${noteToday.note ? ` (${esc(noteToday.note)})` : ''}. ${st.done + st.remainingPlanned < st.target ? 'Repões no fim de semana: a app diz-te onde ir.' : ''}</p></div><button class="btn secondary small" data-act="unskip">Afinal vou treinar</button></section>`;
+    html += `<section class="banner"><div><strong>Hoje fica sem treino</strong><p>Motivo: ${esc(E.reasonLabel(noteToday.reason))}${noteToday.note ? ` (${esc(noteToday.note)})` : ''}. ${st.done + st.remainingPlanned < st.target ? 'Repões num dia de reposição: a app diz-te onde ir.' : ''}</p></div><button class="btn secondary small" data-act="unskip">Afinal vou treinar</button></section>`;
   } else if (!active && plan === 'corrida') {
     html += `<section class="banner"><div><strong>Dia de corrida</strong><p>No teu plano, hoje é para correr. Regista a corrida em Corpo. Se quiseres treinar na mesma, escolhe abaixo.</p></div><a class="btn secondary small" href="#/corpo">Registar corrida</a></section>`;
   } else if (!active && E.isFlex(plan)) {
@@ -300,7 +300,7 @@ export function renderToday(root) {
     const laterFlex = w.days.filter((d) => E.isFlex(d.plan) && d.date > today).length;
     const ph = E.placeHours(sug.place, today);
     const rainToday = sug.place === 'estadio' && E.rainLikely(today) ? ` Há previsão de chuva no Estádio (${E.rainOn(today).p}%): se chover, repõe no Supera.` : '';
-    const hoursNote = (ph && !ph.always ? (ph.open ? ` O ${PLACE_NAME[sug.place]} hoje abre das ${ph.from} às ${ph.to}.` : ` O ${PLACE_NAME[sug.place]} hoje está fechado: repõe no Estádio.`) : '') + rainToday;
+    const hoursNote = (sug.onlySupera ? ' Hoje só dá no Supera, à hora de almoço.' : '') + (ph && !ph.always ? (ph.open ? ` O ${PLACE_NAME[sug.place]} hoje abre das ${ph.from} às ${ph.to}.` : ` O ${PLACE_NAME[sug.place]} hoje está fechado: repõe no Estádio.`) : '') + rainToday;
     if (sug.mandatory && sug.short <= laterFlex) {
       // Ainda há outro dia de reposição esta semana: repõe hoje ou nesse dia, como der mais jeito
       const nextFlex = w.days.find((d) => E.isFlex(d.plan) && d.date > today).date;
@@ -322,7 +322,7 @@ export function renderToday(root) {
     const short = st.target - st.done;
     const flexLeft = st.days.filter((d) => E.isFlex(d.plan) && d.date > today).length;
     const weekendMust = short > 0 && flexLeft > 0 && E.isFlex(E.planFor(tomorrow)) && tomorrow <= addDays(st.week, 6);
-    html += `<section class="banner"><div><strong>Dia de descanso</strong><p>Recuperar também faz parte do plano.${weekendMust ? ` Falta${short > 1 ? 'm' : ''} ${short} treino${short > 1 ? 's' : ''} esta semana: repões ${flexLeft >= 2 ? 'no fim de semana, no sábado ou no domingo, como der mais jeito' : 'amanhã'}.` : ''} Se quiseres treinar na mesma, escolhe abaixo.</p></div></section>`;
+    html += `<section class="banner"><div><strong>Dia de descanso</strong><p>Recuperar também faz parte do plano.${weekendMust ? ` Falta${short > 1 ? 'm' : ''} ${short} treino${short > 1 ? 's' : ''} esta semana: repões ${flexLeft >= 2 ? 'num dos dias de reposição que faltam, como der mais jeito' : 'amanhã'}.` : ''} Se quiseres treinar na mesma, escolhe abaixo.</p></div></section>`;
   }
 
   // Dia trocado (Supera ↔ Estádio) e chuva no Estádio
@@ -424,7 +424,8 @@ export function renderToday(root) {
       if (left <= 0 || !def.length) return '';
       const flex = st.days.filter((d) => E.isFlex(d.plan) && d.date >= today).length;
       const owed = def.reduce((a, [, n]) => a + n, 0);
-      const when = flex >= 2 ? 'O fim de semana (sábado ou domingo)' : flex === 1 ? `O ${weekdayName(st.days.find((d) => E.isFlex(d.plan) && d.date >= today).date)}` : '';
+      const fdays = st.days.filter((d) => E.isFlex(d.plan) && d.date >= today).map((d) => weekdayName(d.date));
+      const when = flex >= 2 ? `${fdays.slice(0, -1).join(', ')} ou ${fdays[fdays.length - 1]}`.replace(/^./, (c) => c.toUpperCase()) : flex === 1 ? `O ${fdays[0]}` : '';
       return `<p class="muted small">Falta repor: ${def.map(([pl, n]) => `${n} no ${PLACE_NAME[pl]}`).join(' e ')}.${flex ? (owed > flex ? ` ${when} repõe ${flex === 1 ? 'um' : flex}; o resto fica por esta semana.` : ` ${when} serve para isso.`) : ''}</p>`;
     })()}
     ${goalMeters(E.goals(), true)}
@@ -589,7 +590,7 @@ export function renderOnboarding(root) {
         <label class="field"><span>Peso corporal</span><span class="with-unit"><input name="bw" inputmode="decimal" value="${fmtNum(b.bw)}" class="input num"><i>kg</i></span></label>
       </div>
       <div class="field"><span>O ginásio tem discos de 1,25 kg?</span>${segmented('small', [{ value: 'yes', label: 'Sim' }, { value: 'no', label: 'Não, o mais pequeno é 2,5 kg' }], S.plates.includes(1.25) ? 'yes' : 'no')}</div>
-      <p class="muted small">Plano semanal por defeito: 4 treinos (Supera à segunda e quarta, Estádio à terça e quinta). Se faltares a algum, repões no sábado ou no domingo; senão o fim de semana é opcional. Sexta de descanso. Mudas em Mais → Definições.</p>
+      <p class="muted small">Plano semanal por defeito: 4 treinos (Supera à segunda e quarta, Estádio à terça e quinta). Se faltares a algum, repões na sexta (só no Supera, à hora de almoço), no sábado ou no domingo; senão esses dias são opcionais. Mudas em Mais → Definições.</p>
       <button class="btn primary block big">Começar</button>
       <p class="muted center small">Já usas a Forja noutro dispositivo? <a href="#/mais/sync">Liga a sincronização</a> em vez de recomeçar.</p>
     </form>

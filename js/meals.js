@@ -93,7 +93,8 @@ function dayInfo(iso) {
   const what = skipped ? 'dia sem treino'
     : plan === 'supera' ? 'dia de Supera, treino a partir das 19h'
     : plan === 'estadio' ? 'dia de Estádio, treino a partir das 19h'
-    : plan === 'livre' || plan === 'repor' ? 'dia de reposição (se faltaste a algum treino, repões hoje ou no outro dia do fim de semana)'
+    : plan === 'livre-supera' ? 'dia de reposição só no Supera, à hora de almoço (se faltaste a algum treino)'
+    : plan === 'livre' || plan === 'repor' ? 'dia de reposição (se faltaste a algum treino, repões hoje ou noutro dia de reposição)'
     : plan === 'corrida' ? 'dia de corrida: come mais hidratos (arroz, massa, pão)'
     : 'dia de descanso';
   return {

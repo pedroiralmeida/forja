@@ -204,7 +204,8 @@ export function nextDay(place = 'supera', iso = todayISO()) {
 // Próximos dias com treino (a partir de amanhã): para cada dia do Supera ou do Estádio no plano,
 // o treino que calha seguindo a rotação; o sábado de reposição aparece com o estado da semana.
 // Dias de reposição (sábado e domingo): servem para repor o treino em falta, num ou noutro ('repor' é o nome antigo)
-export const isFlex = (plan) => plan === 'livre' || plan === 'repor';
+// 'livre-supera': reposição que só pode ser no Supera (sexta, à hora de almoço; no Estádio não dá jeito)
+export const isFlex = (plan) => plan === 'livre' || plan === 'repor' || plan === 'livre-supera';
 
 export function upcomingPlan(iso = todayISO(), n = 7) {
   const ptr = {};
@@ -479,8 +480,8 @@ export function suggestPlace(iso = todayISO()) {
   const order = rainLikely(iso) || muDone ? ['supera', 'estadio'] : ['estadio', 'supera'];
   const mandatory = w.done < w.target;
   const short = w.target - w.done;
-  const place = order.find((p) => w.deficit[p] > 0) || 'supera';
-  return { place, mandatory, short, planned: w.planned, done: w.byPlace, week: w };
+  const place = planFor(iso) === 'livre-supera' ? 'supera' : order.find((p) => w.deficit[p] > 0) || 'supera';
+  return { place, mandatory, short, planned: w.planned, done: w.byPlace, week: w, onlySupera: planFor(iso) === 'livre-supera' };
 }
 
 // Dias de treino que passaram sem registo nem motivo (para a app perguntar o que aconteceu)
