@@ -1,5 +1,5 @@
 // Cálculos: 1RM estimado, progressão, prescrições, marcos, objetivos, peso corporal
-import { BENCH_TARGET, BENCH_NEXT_TOP, PAUSED_EX, ESTADIO_ONE_OFF,
+import { BENCH_TARGET, BENCH_NEXT_TOP, BENCH_NEXT_VOLUME, PAUSED_EX, ESTADIO_ONE_OFF,
   EX, DAYS, MU_STAGES, MILESTONES, BAND_LEVELS, PLACE_DAYS, CORE_DAYS, EXTRA_DAYS, PLACES, STOCK_KINDS, PURCHASE_CATEGORIES, MISS_REASONS, APP_VERSION,
 } from './data.js';
 import { state, list, get, local, persistLocal } from './store.js';
@@ -982,6 +982,14 @@ function buildDouble(slot, exId, deload) {
       reps = Array(slot.sets).fill(slot.min + 1);
       note = `Pela tua série principal mais recente, este peso já está leve para ti: hoje ${fmtNum(w)} kg, ${slot.min + 1} reps por série com 2 na reserva (RPE 8). Se passares das ${slot.max} longe do limite, sobe na série seguinte.`;
     }
+  }
+  // Objetivo pedido pelo Pedro para o próximo treino deste slot (ex.: 72,5 kg × 8 no Supera B)
+  const ov = BENCH_NEXT_VOLUME && BENCH_NEXT_VOLUME.slot === slot.id && todayISO() >= BENCH_NEXT_VOLUME.from && todayISO() <= BENCH_NEXT_VOLUME.until
+    && !sessions().some((s) => s.date >= BENCH_NEXT_VOLUME.from && s.exercises.some((e) => e.slotId === slot.id && workSets(e).length));
+  if (ov && !deload) {
+    w = BENCH_NEXT_VOLUME.w;
+    reps = Array(slot.sets).fill(BENCH_NEXT_VOLUME.reps);
+    note = BENCH_NEXT_VOLUME.note;
   }
   let n = slot.sets;
   if (deload) {

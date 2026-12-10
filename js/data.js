@@ -417,7 +417,7 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-export const APP_VERSION = '1.45.1';
+export const APP_VERSION = '1.45.2';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
@@ -438,6 +438,9 @@ export const BENCH_TARGET = { slot: 'A_bench', w: 80, reps: 3, rpe: 9, triggerW:
 // (até `until`) e deixa de valer quando esse treino ficar registado. check: último aquecimento, que decide;
 // fallback: peso se o aquecimento sair pesado ou o cotovelo doer.
 // 08/12: depois dos 80 × 3, o Pedro quer subir já 2,5 kg no Supera A seguinte (82,5 × 3).
+// 10/12: depois dos 70 × 8 rápidos (a 8.ª rep subiu em 1,2 s), o Pedro quer tentar 72,5 × 8 no Supera B seguinte.
+export const BENCH_NEXT_VOLUME = { slot: 'B_bench', from: '2026-12-11', until: '2026-12-31', w: 72.5, reps: 8,
+  note: 'Hoje tentas 72,5 kg × 8 (pediste tu, depois dos 70 × 8 de 10/12). Vai às 8 enquanto a última rep não encravar e o RPE não passar de 9. Nas séries seguintes, se as reps caírem para 6 ou 7, está ótimo: regista o que fizeres.' };
 export const BENCH_NEXT_TOP = { slot: 'A_bench', from: '2026-12-09', until: '2026-12-31', w: 82.5, reps: 3, rpe: 9, check: 75, fallback: 80 };
 
 // Só no treino do Estádio de 25/11 (pedido do Pedro): 1 série de pull-ups no início (até ao limite, no máximo 10)
