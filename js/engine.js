@@ -1122,7 +1122,53 @@ export function buildSession(day, { deload = false } = {}) {
   const tpl = DAYS[day];
   let exercises = tpl.slots.filter((slot) => !pausedInfo(slot.ex)).flatMap((slot) => buildEntry(slot, deload));
   if (tpl.place === 'estadio' && ESTADIO_ONE_OFF && ESTADIO_ONE_OFF.date === todayISO()) exercises = applyEstadioOneOff(day, exercises, ESTADIO_ONE_OFF);
+  if (!deload && !tpl.manual) exercises = addCarryOver(tpl.place, exercises);
   return { id: uid(), day, date: todayISO(), startedAt: now(), deload, notes: '', exercises };
+}
+
+// Exercícios que ficaram por fazer nos últimos treinos do mesmo sítio (10/12, pedido do Pedro):
+// entram no fim do treino de hoje, antes do dead hang, se ainda não foram feitos depois e se não estão já no plano.
+// Ficam de fora: supino (não se repete), skill/explosivos (são para o início, fresco) e exercícios de pegada/pendurar.
+const NO_CARRY = new Set(['bench', 'bench_paused', 'bench_close', 'mu_band', 'explosive_pull', 'australian_pull', 'dead_hang', 'false_grip_hang', 'false_grip_incline']);
+const CARRY_DAYS = 14;
+const CARRY_MAX = 2;
+export function carryOverCandidates(place, todayExIds = []) {
+  const today = todayISO();
+  const from = addDays(today, -CARRY_DAYS);
+  const past = sessions().filter((s) => s.date >= from && s.date < today && DAYS[s.day] && DAYS[s.day].place === place)
+    .sort((a, b) => (b.date + (b.startedAt || 0)).localeCompare(a.date + (a.startedAt || 0)));
+  const doneAfter = (ex, date) => sessions().some((s) => s.date > date && s.exercises.some((e) => e.ex === ex && e.sets.some((x) => x.done && x.kind !== 'warm')));
+  const out = [];
+  const seen = new Set(todayExIds);
+  for (const s of past) {
+    const missed = [
+      ...(s.skippedExercises || []),
+      ...s.exercises.filter((e) => !e.sets.some((x) => x.done && x.kind !== 'warm')).map((e) => ({ ex: e.ex, slotId: e.slotId })),
+    ];
+    for (const m of missed) {
+      if (!m.slotId || seen.has(m.ex) || NO_CARRY.has(m.ex) || doneAfter(m.ex, s.date)) continue;
+      const slot = slotById(m.slotId);
+      if (!slot) continue;
+      seen.add(m.ex);
+      out.push({ slot, from: s });
+      if (out.length >= CARRY_MAX) return out;
+    }
+  }
+  return out;
+}
+
+function addCarryOver(place, exercises) {
+  const cands = carryOverCandidates(place, exercises.map((e) => e.ex));
+  if (!cands.length) return exercises;
+  const extra = cands.flatMap(({ slot, from }) => [].concat(buildEntry(slot, false)).map((e) => {
+    const [, m, d] = from.date.split('-');
+    const why = `Ficou por fazer no ${DAYS[from.day].label} de ${+d}/${+m}. Fica no fim: se não houver tempo, salta.`;
+    return { ...e, key: `${e.key || slot.id}_carry`, carry: from.date, note: e.note ? `${why} ${e.note}` : why };
+  }));
+  const out = [...exercises];
+  const iHang = out.findIndex((e) => e.ex === 'dead_hang');
+  out.splice(iHang >= 0 ? iHang : out.length, 0, ...extra);
+  return out;
 }
 
 // Ajuste pontual de um treino do Estádio (ESTADIO_ONE_OFF): série de pull-ups no início e explosive pull-ups com banda
