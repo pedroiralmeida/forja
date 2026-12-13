@@ -201,8 +201,19 @@ export const EX = {
       'Sobe devagar até os braços ficarem acima da cabeça.',
     ],
   },
+  inverted_situp: {
+    name: 'Inverted sit-ups', kind: 'bodyweight', tier: 'accessory', group: 'abdominais',
+    note: 'pendurado de cabeça para baixo, com os pés presos entre as barras empilhadas',
+    cues: [
+      'Prende bem os pés entre as duas barras: peito do pé por baixo da barra de cima e barriga da perna apoiada na de baixo. Testa o encaixe com as mãos ainda na barra antes de te largares.',
+      'Confirma que, com o corpo esticado, a cabeça fica bem longe do chão.',
+      'Em baixo, corpo todo esticado. Sobe a enrolar a coluna, queixo ao peito, até tocares nos pés ou nas canelas, e deita o ar fora ao subir.',
+      'Desce devagar, em 2 s, até esticares o corpo todo outra vez, sem balançar.',
+      'Para sair, agarra a barra com as mãos antes de soltares os pés. Se ficares tonto, para.',
+    ],
+  },
   hanging_leg_raise: {
-    name: 'Hanging leg raises', kind: 'bodyweight', tier: 'accessory', group: 'abdominais', alts: ['toes_to_bar'],
+    name: 'Hanging leg raises', kind: 'bodyweight', tier: 'accessory', group: 'abdominais', alts: ['toes_to_bar', 'inverted_situp'],
     note: 'pendurado, pernas esticadas até 90°, a formar um L',
     cues: [
       'Pendura-te com os braços esticados e os ombros "ligados": puxa-os um pouco para baixo, sem dobrar os braços.',
@@ -417,7 +428,7 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-export const APP_VERSION = '1.45.2';
+export const APP_VERSION = '1.46.0';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
@@ -445,7 +456,8 @@ export const BENCH_NEXT_TOP = { slot: 'A_bench', from: '2026-12-09', until: '202
 
 // Só no treino do Estádio de 25/11 (pedido do Pedro): 1 série de pull-ups no início (até ao limite, no máximo 10)
 // e as explosive pull-ups com banda, para treinar a forma.
-export const ESTADIO_ONE_OFF = { date: '2026-12-01', sbdToWeighted: true };
+// 13/12: só hoje, inverted sit-ups no lugar dos hanging leg raises (pedido do Pedro)
+export const ESTADIO_ONE_OFF = { date: '2026-12-13', swap: { from: 'hanging_leg_raise', to: 'inverted_situp', note: 'Só hoje, a teu pedido, no lugar dos hanging leg raises. 3 séries de 8 a 12 reps, devagar. Na próxima vez voltam os leg raises.' } };
 
 export const MU_STAGES = [
   {

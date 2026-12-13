@@ -1194,6 +1194,15 @@ function applyEstadioOneOff(day, exercises, o) {
     const extra = `Hoje com a banda de ${o.explosiveBand}, para treinar o caminho: em cada rep a barra tem de tocar no peito, abaixo das clavículas (vê o lembrete). Se já tocar com folga, troca para a de ${o.lighterBand}.`;
     return { ...e, sets, note: e.note ? `${e.note} ${extra}` : extra, prescribed: prescribedOf(sets) };
   });
+  if (o.swap) {
+    // Só hoje: troca um exercício por outro, com o mesmo número de séries e a mesma gama de reps
+    const i = out.findIndex((e) => e.ex === o.swap.from);
+    if (i >= 0) {
+      const e = out[i];
+      const sets = e.sets.filter((x) => x.kind !== 'warm').map((x) => ({ ...x, w: null, reps: null, done: false }));
+      out[i] = { ...e, key: `${e.key}_swap`, ex: o.swap.to, note: o.swap.note, sets, prescribed: prescribedOf(sets) };
+    }
+  }
   if (o.sbdToWeighted) {
     // Só hoje: weighted pull-ups (mochila) no lugar dos straight bar dips
     const i = out.findIndex((e) => e.ex === 'sbd');
