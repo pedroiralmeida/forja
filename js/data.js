@@ -428,7 +428,7 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-export const APP_VERSION = '1.46.0';
+export const APP_VERSION = '1.46.1';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
@@ -465,7 +465,8 @@ export const MU_STAGES = [
     goal: '5 chest-to-bar seguidos e 8 straight bar dips, com a técnica do muscle-up treinada com banda. As muscle-up negatives ficam para a fase 2, quando já puxares acima do peito.',
     // 09/12: tentativas de muscle-up com banda no início de todos os treinos do Estádio (pedido do Pedro), antes das explosive pull-ups
     main: [
-      { ex: 'mu_band', sets: 5, min: 1, max: 1 },
+      // 13/12: 3 tentativas no início (antes eram 5), um puxão só por tentativa, para não cansar o resto do treino
+      { ex: 'mu_band', sets: 3, min: 1, max: 1 },
       { ex: 'explosive_pull', sets: 3, min: 3, max: 3 },
     ],
     secondary: [{ ex: 'explosive_pull', sets: 4, min: 3, max: 3 }],
