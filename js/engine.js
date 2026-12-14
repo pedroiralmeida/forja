@@ -778,7 +778,8 @@ function buildTopBackoff(slot, exId, deload) {
   if (!deload && benchTargetDue(slot)) return buildBenchTarget(slot, exId);
   if (!deload && benchNextTopDue(slot)) return buildBenchNextTop(slot, exId, BENCH_NEXT_TOP);
   const bt = BENCH_TARGET && slot.id === BENCH_TARGET.slot ? BENCH_TARGET : null;
-  if (bt) note += ` Objetivo: ${fmtNum(bt.w)} kg × ${bt.reps}. Quando fizeres ${fmtNum(bt.triggerW)} kg × ${slot.topReps} com RPE ${fmtNum(bt.triggerRpe)} ou menos, o Supera A seguinte é o dia dos ${fmtNum(bt.w)} × ${bt.reps}.`;
+  // Objetivo dos 80 × 3 já cumprido: não volta a aparecer na nota
+  if (bt && !benchTargetDone()) note += ` Objetivo: ${fmtNum(bt.w)} kg × ${bt.reps}. Quando fizeres ${fmtNum(bt.triggerW)} kg × ${slot.topReps} com RPE ${fmtNum(bt.triggerRpe)} ou menos, o Supera A seguinte é o dia dos ${fmtNum(bt.w)} × ${bt.reps}.`;
   if (hist.length) {
     const t = workSets(hist[0].entry).find((s) => s.kind === 'top');
     if (t) {
@@ -800,6 +801,7 @@ function buildTopBackoff(slot, exId, deload) {
           ? `Da última vez fizeste os ${fmtNum(bt.w)} kg × ${t.reps}. Série principal de ${slot.topReps} reps a RPE ${slot.topRPE}; as séries seguintes ajustam-se ao que fizeres nela.`
           : `Da última vez tentaste os ${fmtNum(bt.w)} kg × ${bt.reps} e saíram ${t.reps}. Série principal de ${slot.topReps} reps a RPE ${slot.topRPE}: quando fizeres ${fmtNum(bt.triggerW)} × ${slot.topReps} com RPE ${fmtNum(bt.triggerRpe)} ou menos, tentas outra vez.`;
       } else if (t.reps < slot.topReps && r >= 9.5) note = `Da última vez a série principal custou muito: repete ${fmtNum(top)} kg com boa técnica.`;
+      else if (t.reps >= slot.topReps && r > slot.topRPE && Math.abs(top - t.w) < 0.01) note = `Da última vez fizeste ${fmtNum(t.w)} kg × ${t.reps} com RPE ${fmtNum(r)}: hoje repetes o peso e o objetivo é sair mais fácil, a RPE ${slot.topRPE}. ${note}`;
     }
   }
   const back = backoffWeight(slot, exId, null);
@@ -904,7 +906,15 @@ function buildBenchTarget(slot, exId) {
 function buildDouble(slot, exId, deload) {
   const info = exInfo(exId);
   const inc = incFor(exId);
-  const hist = lastEntries(slot.id, exId);
+  let hist = lastEntries(slot.id, exId);
+  // O mesmo exercício no outro dia (A/B), com a mesma gama de reps, conta se for mais recente
+  // (ex.: straight-arm pulldown feito no B a 10/12 e depois no A a 14/12)
+  const lx = lastForExercise(exId);
+  if (lx && !lx.session.deload && lx.entry.slotId !== slot.id) {
+    const os = slotById(lx.entry.slotId);
+    const key = (s) => `${s.date}|${String(s.startedAt || 0).padStart(15, '0')}`;
+    if (os && os.mode === 'double' && os.min === slot.min && os.max === slot.max && (!hist.length || key(lx.session) > key(hist[0].session))) hist = [lx, ...hist];
+  }
   const range = slot.min === slot.max ? `${slot.min}` : `${slot.min}–${slot.max}`;
   let w = null;
   let reps = Array(slot.sets).fill(slot.min);
