@@ -74,9 +74,11 @@ export const EX = {
   },
   explosive_pull: {
     name: 'Explosive pull-ups', kind: 'bodyweight', tier: 'skill', group: 'costas',
-    note: 'o mais alto possível, peito à barra',
+    note: 'o mais alto possível, peito à barra, com meia pegada falsa',
     cues: [
-      'Começa parado, com os braços esticados e as mãos por cima da barra (nós dos dedos para cima): ombros para baixo, pernas juntas, pés um pouco à frente e glúteos apertados. Sem balanço.',
+      'Meia pegada falsa (semi false grip): a mão entra mais por cima da barra, com o pulso um pouco dobrado e a parte de baixo da palma a apoiar na barra, não só os dedos. Quanto mais perto da pegada falsa, menos o pulso tem de rodar na passagem para o dip do muscle-up. Magnésio líquido antes de cada série.',
+      'Nas primeiras semanas é normal puxares um pouco mais baixo e a pegada cansar mais depressa. Se o pulso ou o cotovelo doerem, volta à pegada normal nesse dia.',
+      'Começa parado, com os braços esticados: ombros para baixo, pernas juntas, pés um pouco à frente e glúteos apertados. Sem balanço.',
       'Puxa com toda a força e sem parar, a levar a barra para a barriga: tenta «dobrar a barra», com os cotovelos à frente do corpo a apertar um para o outro.',
       'Ao subir, inclina o corpo todo para trás, para ser o peito a chegar à barra (não atires só a cabeça para trás).',
       'Desce controlado até aos braços esticados e faz a seguinte do zero. Se uma rep sair lenta ou mais baixa, a série acabou. Descansa 2 a 3 min entre séries.',
@@ -240,12 +242,17 @@ export const EX = {
   },
   muscle_up: {
     name: 'Muscle-up', kind: 'bodyweight', tier: 'skill', group: 'skill',
+    // 14/12: dicas do vídeo do Sam Nijland (pedido do Pedro), para quando chegar o muscle-up sem elástico
+    demo: { yt: 'w-ZT18bu25w', start: 328, end: 368, credit: 'Sam Nijland, «The FASTEST Way to Learn The Muscle up» (resumo dos passos)' },
     cues: [
-      'Pegada falsa ou meia pegada falsa: um pouco mais fechada que nos pull-ups, pulso por cima da barra.',
-      'Balanço curto e controlado: corpo arqueado atrás, corpo "côncavo" à frente.',
-      'Puxa a barra para as ancas e passa os cotovelos por cima depressa.',
-      'Evita passar um braço de cada vez (chicken wing).',
-      'Aquece os pulsos antes (rodar os pulsos e apoiar o peso nas palmas). Se o pulso doer, para por hoje.',
+      'Pegada: meia pegada falsa e mãos mais juntas que nos pull-ups (à largura dos ombros ou um pouco menos). Com a mão mais por cima da barra, o pulso faz menos caminho na passagem; com as mãos juntas, os cotovelos ficam perto do corpo e a passagem sai mais fácil. Aquece os pulsos antes; se doerem, para por hoje.',
+      'Balanço (swing): parte do dead hang e levanta as pernas esticadas para começares a balançar. Braços totalmente esticados e braços e costas soltos: o balanço vem das pernas. Para ganhar balanço logo, podes entrar na barra com um pequeno salto.',
+      'Timing: no ponto mais atrás do balanço, levanta as pernas de forma explosiva, como se quisesses pisar o chão à tua frente com os dois pés (para a frente, não para baixo), e estica o corpo em hollow (barriga apertada, corpo ligeiramente côncavo).',
+      'Depois disso não voltes a balançar para trás: mantém as pernas à frente e aperta bem a barriga e os músculos da frente da anca.',
+      'O puxão é na diagonal, não na vertical: puxa a barra para a barriga com o corpo direito e a barriga apertada, e levanta as pernas ao mesmo tempo que puxas. É isto que dá a altura.',
+      'Passagem: mergulha com a cabeça e o peito por cima da barra. Não passas através da barra, passas à volta dela.',
+      'Na passagem, as pernas ficam à frente do corpo e fazem de contrapeso. Se forem para trás, o corpo é atirado para longe da barra e não consegues passar.',
+      'Acaba com um dip até aos braços esticados e passa os dois cotovelos ao mesmo tempo (não um de cada vez). Com a prática precisas de menos balanço e menos pernas.',
     ],
   },
   row: {
@@ -428,7 +435,7 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-export const APP_VERSION = '1.46.2';
+export const APP_VERSION = '1.47.0';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
@@ -627,10 +634,10 @@ export const GUIDE = [
     body: `
 <p>Com cerca de 10 pull-ups seguidos já tens a força de base. O que falta é altura (puxar a barra até à barriga) e a transição (rodar os pulsos e passar os cotovelos por cima da barra).</p>
 <p><strong>Pegada falsa (false grip):</strong> em vez de agarrares a barra com os dedos, pões a base da palma (a parte junto ao pulso) em cima da barra, com o pulso dobrado. Assim o pulso já começa por cima da barra e a transição fica muito mais curta: não precisas de rodar a mão a meio do movimento. Custa um pouco de força a puxar (fazes menos pull-ups assim) e cansa os antebraços e os pulsos, por isso treina-se aos poucos.</p>
-<p><strong>Como treinar:</strong> no início de cada treino no Estádio, depois de aquecer, 2 séries de false grip hang (começas com 10 s e a app sobe 5 s quando aguentares tudo, até 30 s). Depois usa a mesma pegada nas australian pull-ups (com os pés no chão a barra só leva parte do peso, por isso é a forma mais fácil de treinar a pegada falsa a mexer), nas negatives, nas transições na barra baixa e nos band-assisted muscle-ups. Nas explosive pull-ups podes usar a pegada normal, para puxares mais alto. Na barra, muita gente usa uma meia pegada falsa (a mão rodada por cima da barra, sem o pulso todo dobrado): experimenta as duas.</p>
+<p><strong>Como treinar:</strong> no início de cada treino no Estádio, depois de aquecer, 2 séries de false grip hang (começas com 10 s e a app sobe 5 s quando aguentares tudo, até 30 s). Depois usa a mesma pegada nas australian pull-ups (com os pés no chão a barra só leva parte do peso, por isso é a forma mais fácil de treinar a pegada falsa a mexer), nas negatives, nas transições na barra baixa e nos band-assisted muscle-ups. Nas explosive pull-ups usa a meia pegada falsa (a mão mais por cima da barra, sem o pulso todo dobrado): quanto mais perto da pegada falsa, mais fácil fica a passagem para o dip. Mãos mais juntas que nos pull-ups também ajudam, porque mantêm os cotovelos perto do corpo.</p>
 <p><strong>Pulsos:</strong> aquece-os antes (rodar os pulsos e apoiar o peso nas palmas, no chão). Se doer, faz séries mais curtas ou para por hoje. Magnésio líquido ajuda a pegada a não escorregar.</p>
 <p><strong>A pegada falsa ajuda, mas não chega sozinha.</strong> O que mais decide o muscle-up na barra é a altura do puxão (a barra tem de chegar ao peito ou à barriga). Por isso as explosive pull-ups continuam a ser o centro do plano.</p>
-<p><strong>Balanço:</strong> um balanço curto e controlado (kip) é legítimo para aprender. Corpo arqueado atrás, corpo "côncavo" à frente e puxa nesse momento.</p>
+<p><strong>Balanço:</strong> um balanço curto e controlado (kip) é legítimo para aprender. Balança com as pernas e os braços esticados; no ponto mais atrás, levanta as pernas de forma explosiva para a frente e puxa na diagonal ao mesmo tempo. Na passagem, as pernas ficam à frente do corpo, como contrapeso. Os passos estão nas dicas do muscle-up.</p>
 <p><strong>Direção:</strong> puxa a barra para as ancas, para trás e à volta, não em linha reta para cima. Quando a barra passar o peito, inclina o tronco à frente e passa os cotovelos por cima depressa.</p>
 <p>Evita passar um braço de cada vez (chicken wing): carrega o ombro e o cotovelo de forma desigual. Se o cotovelo ou o ombro doerem, para e reduz o volume.</p>`,
   },
