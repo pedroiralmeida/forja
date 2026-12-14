@@ -202,13 +202,15 @@ export function foodG(f) {
 // Catálogo + alimentos escritos à mão (com nome) já usados. Numa refeição, primeiro o que já comeste
 // nessa refeição, depois o que costuma entrar nela; a seguir, o mais usado nos últimos 60 dias.
 function catalog(meal = null, includeHidden = false) {
-  const from = addDays(todayISO(), -60);
+  // Conta só os dias anteriores a hoje: assim a ordem não muda enquanto escolhes (os alimentos ficam parados no sítio)
+  const today = todayISO();
+  const from = addDays(today, -60);
   const count = new Map();
   const inMeal = new Map();
   const custom = new Map();
   for (const h of list('habits')) {
     for (const it of h.foods || []) {
-      if (h.date >= from) {
+      if (h.date >= from && h.date < today) {
         count.set(it.food, (count.get(it.food) || 0) + 1);
         if (meal && normMeal(it.meal) === meal) inMeal.set(it.food, (inMeal.get(it.food) || 0) + 1);
       }
