@@ -833,7 +833,7 @@ function buildBenchNextTop(slot, exId, o) {
   const back = backoffWeight(slot, exId, null);
   // Aquecimento até ao peso de controlo: é ele que decide se a série principal vai com o peso combinado
   const warm = [];
-  for (const [w, r] of [[S().bar, 10], [40, 5], [55, 3], [65, 1], [o.check, 1]]) {
+  for (const [w, r] of [[S().bar, 10], [40, 5], [55, 3], [Math.max(65, o.check - 10), 1], [o.check, 1]]) {
     const x = roundW(exId, w);
     if (x < o.w && (!warm.length || x > warm[warm.length - 1].w)) warm.push(setObj('warm', x, r));
   }

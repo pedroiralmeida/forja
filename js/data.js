@@ -435,7 +435,7 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-export const APP_VERSION = '1.47.1';
+export const APP_VERSION = '1.47.2';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
@@ -459,7 +459,8 @@ export const BENCH_TARGET = { slot: 'A_bench', w: 80, reps: 3, rpe: 9, triggerW:
 // 10/12: depois dos 70 × 8 rápidos (a 8.ª rep subiu em 1,2 s), o Pedro quer tentar 72,5 × 8 no Supera B seguinte.
 export const BENCH_NEXT_VOLUME = { slot: 'B_bench', from: '2026-12-11', until: '2026-12-31', w: 72.5, reps: 8,
   note: 'Hoje tentas 72,5 kg × 8 (pediste tu, depois dos 70 × 8 de 10/12). Vai às 8 enquanto a última rep não encravar e o RPE não passar de 9. Nas séries seguintes, se as reps caírem para 6 ou 7, está ótimo: regista o que fizeres.' };
-export const BENCH_NEXT_TOP = { slot: 'A_bench', from: '2026-12-09', until: '2026-12-31', w: 82.5, reps: 3, rpe: 9, check: 75, fallback: 80 };
+// 15/12: o Pedro quer tentar 85 × 3 no Supera A da próxima semana (depois dos 82,5 × 3 com RPE 9 a 14/12)
+export const BENCH_NEXT_TOP = { slot: 'A_bench', from: '2026-12-21', until: '2027-01-10', w: 85, reps: 3, rpe: 9, check: 77.5, fallback: 82.5 };
 
 // Só no treino do Estádio de 25/11 (pedido do Pedro): 1 série de pull-ups no início (até ao limite, no máximo 10)
 // e as explosive pull-ups com banda, para treinar a forma.
