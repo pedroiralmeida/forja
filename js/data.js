@@ -99,7 +99,7 @@ export const EX = {
       'Cabeça alinhada com o corpo, a olhar um pouco à frente.',
       'Abdominais e glúteos apertados, com a bacia encaixada (retroversão: o cóccix aponta para baixo e a lombar não arqueia).',
       'Pernas esticadas e juntas, ligeiramente à frente do corpo, para não perderes o equilíbrio.',
-      'Ao descer, dobra os braços junto ao corpo e inclina o tronco para a frente.',
+      'Ao descer, dobra os braços junto ao corpo e inclina o tronco para a frente, mas com o corpo perto da barra: a barra roça na barriga e depois no peito, e as ancas não fogem para trás. Ajuda no muscle-up, porque depois da passagem o dip começa com o peito colado à barra.',
       'Desce o mais que conseguires sem dor: a barra deve tocar na parte de baixo do peito. Depois sobe até os braços ficarem esticados.',
       'Se conseguires, faz uma pausa de 1 s em baixo e outra em cima.',
       'Inspira a descer (fase excêntrica) e expira a subir (fase concêntrica).',
@@ -438,7 +438,7 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-export const APP_VERSION = '1.48.0';
+export const APP_VERSION = '1.48.1';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
