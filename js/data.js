@@ -253,6 +253,7 @@ export const EX = {
       'Depois disso não voltes a balançar para trás: mantém as pernas à frente e aperta bem a barriga e os músculos da frente da anca.',
       'O puxão é na diagonal, não na vertical: puxa a barra para a barriga com o corpo direito e a barriga apertada, e levanta as pernas ao mesmo tempo que puxas. É isto que dá a altura.',
       'Passagem: mergulha com a cabeça e o peito por cima da barra. Não passas através da barra, passas à volta dela.',
+      'Olha para a barra o tempo todo, do balanço até ao dip (dica do Pedro, 15/12).',
       'Na passagem, as pernas ficam à frente do corpo e fazem de contrapeso. Se forem para trás, o corpo é atirado para longe da barra e não consegues passar.',
       'Dica do parque (15/12): no início do balanço, estica bem o peito para a frente; no regresso, puxa a levar os joelhos ao peito. Mantém os joelhos à frente até os cotovelos passarem por cima das mãos: nesse dia as pernas caíram antes e ficaste com o peito por cima da barra e os cotovelos ainda atrás.',
       'Acaba com um dip até aos braços esticados e passa os dois cotovelos ao mesmo tempo (não um de cada vez). Com a prática precisas de menos balanço e menos pernas.',
@@ -438,7 +439,7 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-export const APP_VERSION = '1.48.1';
+export const APP_VERSION = '1.48.2';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
