@@ -254,6 +254,7 @@ export const EX = {
       'O puxão é na diagonal, não na vertical: puxa a barra para a barriga com o corpo direito e a barriga apertada, e levanta as pernas ao mesmo tempo que puxas. É isto que dá a altura.',
       'Passagem: mergulha com a cabeça e o peito por cima da barra. Não passas através da barra, passas à volta dela.',
       'Na passagem, as pernas ficam à frente do corpo e fazem de contrapeso. Se forem para trás, o corpo é atirado para longe da barra e não consegues passar.',
+      'Dica do parque (15/12): no início do balanço, estica bem o peito para a frente; no regresso, puxa a levar os joelhos ao peito. Mantém os joelhos à frente até os cotovelos passarem por cima das mãos: nesse dia as pernas caíram antes e ficaste com o peito por cima da barra e os cotovelos ainda atrás.',
       'Acaba com um dip até aos braços esticados e passa os dois cotovelos ao mesmo tempo (não um de cada vez). Com a prática precisas de menos balanço e menos pernas.',
     ],
   },
@@ -437,7 +438,7 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-export const APP_VERSION = '1.47.3';
+export const APP_VERSION = '1.48.0';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
@@ -472,11 +473,13 @@ export const ESTADIO_ONE_OFF = { date: '2026-12-13', swap: { from: 'hanging_leg_
 export const MU_STAGES = [
   {
     n: 1, name: 'Fundação',
-    goal: '5 chest-to-bar seguidos e 8 straight bar dips, com a técnica do muscle-up treinada com banda. As muscle-up negatives ficam para a fase 2, quando já puxares acima do peito.',
-    // 09/12: tentativas de muscle-up com banda no início de todos os treinos do Estádio (pedido do Pedro), antes das explosive pull-ups
+    goal: '5 chest-to-bar seguidos e 8 straight bar dips, com tentativas de muscle-up e negatives em todos os treinos do Estádio.',
+    // 09/12: tentativas de muscle-up no início de todos os treinos do Estádio (pedido do Pedro), antes das explosive pull-ups
+    // 13/12: 3 tentativas (antes eram 5), um puxão só por tentativa, para não cansar o resto do treino
+    // 15/12: tentativas sem elástico (no parque já chegou com o peito por cima da barra) e muscle-up negatives a seguir (pedido do Pedro)
     main: [
-      // 13/12: 3 tentativas no início (antes eram 5), um puxão só por tentativa, para não cansar o resto do treino
-      { ex: 'mu_band', sets: 3, min: 1, max: 1 },
+      { ex: 'muscle_up', sets: 3, min: 1, max: 1, note: 'Sem elástico, um puxão por tentativa. Joelhos ao peito e à frente até os cotovelos passarem por cima das mãos.' },
+      { ex: 'mu_negative', sets: 3, min: 2, max: 2, note: 'Logo a seguir às tentativas. Sobe para cima da barra com um salto e desce em 4 a 5 s, com os cotovelos para trás a roçar nas costelas (não abertos como asas).' },
       { ex: 'explosive_pull', sets: 3, min: 3, max: 3 },
     ],
     secondary: [{ ex: 'explosive_pull', sets: 4, min: 3, max: 3 }],
@@ -484,10 +487,11 @@ export const MU_STAGES = [
   },
   {
     n: 2, name: 'Explosão e transição',
-    goal: '3 high pull-ups até à barriga e 3 band-assisted muscle-ups.',
+    goal: '3 high pull-ups até à barriga e 3 muscle-up negatives controladas.',
     main: [
-      { ex: 'waist_pull', sets: 5, min: 2, max: 3 },
-      { ex: 'mu_band', sets: 4, min: 2, max: 3 },
+      { ex: 'muscle_up', sets: 3, min: 1, max: 1 },
+      { ex: 'mu_negative', sets: 3, min: 2, max: 2 },
+      { ex: 'waist_pull', sets: 4, min: 2, max: 3 },
     ],
     secondary: [{ ex: 'waist_pull', sets: 4, min: 2, max: 3 }],
     light: [{ ex: 'mu_negative', sets: 3, min: 2, max: 2 }],
@@ -497,7 +501,7 @@ export const MU_STAGES = [
     goal: 'O primeiro muscle-up.',
     main: [
       { ex: 'muscle_up', sets: 6, min: 1, max: 1 },
-      { ex: 'mu_band', sets: 2, min: 2, max: 3 },
+      { ex: 'mu_negative', sets: 2, min: 2, max: 2 },
     ],
     secondary: [
       { ex: 'waist_pull', sets: 3, min: 3, max: 3 },

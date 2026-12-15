@@ -670,8 +670,9 @@ export function muStage() {
   if (S().muStage) return S().muStage;
   const m = milestoneMap();
   if (m.mu1.achieved) return 4;
-  if (m.waist3.achieved && m.band3.achieved) return 3;
-  // As negatives só entram na fase 2: para passar da fase 1 chega puxar acima do peito (5 chest-to-bar) e 8 dips
+  // 15/12: sem elástico nas tentativas, as negatives controladas contam no lugar dos band-assisted muscle-ups
+  if (m.waist3.achieved && (m.band3.achieved || m.neg3.achieved)) return 3;
+  // Para passar da fase 1 chega puxar acima do peito (5 chest-to-bar) e 8 dips
   if (m.c2b5.achieved && m.sbd8.achieved) return 2;
   return 1;
 }
@@ -1078,7 +1079,7 @@ function buildSkill(slot, deload) {
       ex: d.ex,
       mode: 'skill',
       target: `${n}×${range}`,
-      note: i === 0 ? `Fase ${stage.n} do muscle-up (${stage.name.toLowerCase()}). Aquece primeiro os pulsos e faz 1 série de 5 pull-ups fáceis. Escreve as reps que fizeste de facto (0 se falhaste) e descansa 2 min entre séries.${pausedNote}` : '',
+      note: (i === 0 ? `Fase ${stage.n} do muscle-up (${stage.name.toLowerCase()}). Aquece primeiro os pulsos e faz 1 série de 5 pull-ups fáceis. Escreve as reps que fizeste de facto (0 se falhaste) e descansa 2 min entre séries.${pausedNote}${d.note ? ' ' : ''}` : '') + (d.note || ''),
       sets: Array.from({ length: n }, () => setObj('work', null, null, { tReps: range, ...(band ? { band } : {}) })),
     };
   }).map((e) => ({ ...e, prescribed: prescribedOf(e.sets) }));
