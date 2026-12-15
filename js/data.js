@@ -163,6 +163,7 @@ export const EX = {
     note: 'pendurado em pegada falsa: pulso por cima da barra',
     cues: [
       'Põe a base da palma (a parte junto ao pulso) em cima da barra, com o pulso dobrado e os nós dos dedos virados para a frente.',
+      'Polegar à volta da barra, por baixo, do lado oposto aos outros dedos: fecha a mão e a barra não foge. O pulso fica por cima da barra na mesma, porque quem apoia em cima é a base da palma.',
       'Agarra com força e pendura-te com os braços esticados e os ombros puxados um pouco para baixo.',
       'Quem agarra são o mindinho, o anelar e o médio, com um espaço entre a palma e a barra. Se escorregar, seca as mãos e a barra e usa magnésio.',
       'Se a pegada escorregar para os dedos, não é pegada falsa: para e volta a agarrar.',
@@ -177,6 +178,7 @@ export const EX = {
       'Numa barra à altura da anca, com os pés no chão e o corpo inclinado para trás, braços esticados.',
       'Começa com a mão fechada e o pulso por cima da barra, dobrado para baixo. Quando isso ficar fácil, agarra a barra a toda a volta.',
       'A pegar a toda a volta: quem agarra são o mindinho, o anelar e o médio. Fica um espaço entre a palma e a barra, e o pulso dobrado ao máximo.',
+      'Polegar à volta da barra, por baixo, do lado oposto aos outros dedos: fecha a mão e a barra não foge. O pulso fica por cima da barra na mesma, porque quem apoia em cima é a base da palma.',
       'Cotovelos esticados e ombros para baixo. Quanto mais grossa a barra, mais fácil.',
       'Desconforto no pulso é normal; dor aguda ou dor que fica depois da série, não.',
     ],
@@ -435,7 +437,7 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-export const APP_VERSION = '1.47.2';
+export const APP_VERSION = '1.47.3';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
