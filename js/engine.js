@@ -938,6 +938,13 @@ function buildDouble(slot, exId, deload) {
         : `Primeira vez: ${slot.min} a ${slot.max} reps por série, deixando 2 na reserva. Quando fizeres ${slot.max} em todas as séries, a app sobe o peso.`;
   } else {
     let ws = workSets(hist[0].entry);
+    // Uma última série bem mais leve depois de 2 ou mais séries ao peso principal (ex.: 72,5 × 8, 8, 8 e
+    // depois 50 × 8) é uma série extra de descarga, não um ajuste de peso: não conta para a progressão
+    const topW = Math.max(...ws.map((x) => x.w ?? 0));
+    const lastTop = ws.map((x) => x.w ?? 0).lastIndexOf(topW);
+    const tail = ws.slice(lastTop + 1);
+    const lighterTail = topW > 0 && ws.filter((x) => (x.w ?? 0) === topW).length >= 2 && tail.length && tail.every((x) => (x.w ?? 0) <= topW * 0.9);
+    if (lighterTail) ws = ws.slice(0, lastTop + 1);
     let lw = modeWeight(ws);
     // Se foste mudando o peso durante o treino (por exemplo 60 → 50 → 45 kg à procura do peso certo),
     // o ponto de partida é o peso da última série, não o mais repetido nem o mais pesado.
@@ -981,7 +988,7 @@ function buildDouble(slot, exId, deload) {
       const sorted = ws.map((x) => x.reps || 0).sort((a, b) => a - b);
       const r = clamp(Math.round(sorted[Math.floor((sorted.length - 1) / 2)]) + 1, slot.min, slot.max);
       reps = Array(slot.sets).fill(r);
-      note = `Da última vez: ${fmtNum(lw)} kg × ${ws.map((x) => x.reps).join(', ')}. Hoje: mesmo peso e ${r} reps em todas as séries (já está preenchido). Quando fizeres ${slot.max} em todas as séries, a app sobe o peso.`;
+      note = `Da última vez: ${fmtNum(lw)} kg × ${ws.map((x) => fmtNum(x.reps)).join(', ')}${lighterTail ? `, e depois ${tail.map((x) => `${fmtNum(x.w ?? 0)} kg × ${fmtNum(x.reps)}`).join(', ')}` : ''}. Hoje: mesmo peso e ${r} reps em todas as séries (já está preenchido). Quando fizeres ${slot.max} em todas as séries, a app sobe o peso.`;
     }
   }
   // Supino: o peso das séries de volume nunca fica muito atrás da força atual (1RM estimado pela série
