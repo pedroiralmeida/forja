@@ -52,7 +52,7 @@ export const FOODS = [
   { id: 'polvo', cat: 'carne', name: 'Polvo', portion: '1 porção (~100 g cozido)', g: 30, meals: AJ },
   { id: 'lulas', cat: 'carne', name: 'Lulas', portion: '1 porção (~150 g)', g: 24, meals: AJ },
   // Ovos e lacticínios
-  { id: 'ovo', cat: 'lact', name: 'Ovo', portion: '1 ovo', g: 6, meals: ['pa', 'almoco', 'jantar'] },
+  { id: 'ovo', cat: 'lact', name: 'Ovo', portion: '1 ovo', g: 6, meals: ALL },
   { id: 'claras', cat: 'lact', name: 'Claras de ovo', portion: '3 claras', g: 10, meals: ['pa', 'almoco', 'jantar'] },
   { id: 'leite', cat: 'lact', name: 'Leite', portion: '500 ml', g: 16, meals: PL },
   { id: 'leite_choc', cat: 'lact', name: 'Leite com chocolate', portion: '1 copo (250 ml)', g: 8, meals: PL },
