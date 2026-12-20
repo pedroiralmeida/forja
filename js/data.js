@@ -114,7 +114,7 @@ export const EX = {
   mu_negative: {
     name: 'Muscle-up negatives', kind: 'bodyweight', tier: 'skill', group: 'skill',
     note: 'começa por cima da barra e desce em 4–5 s',
-    cues: ['Agarra em pegada falsa (pulso por cima da barra) antes de começares; se o pulso doer, usa a pegada normal ou a meia pegada falsa.', 'Sobe para cima da barra com um salto (ou com um apoio), não a puxar: guarda a força dos braços para as pull-ups.', 'Em cima, estabiliza 1 segundo com os braços esticados e começa logo a descer. Ficar 3 ou 4 segundos lá em cima cansa os tríceps antes da parte que interessa.',
+    cues: ['Agarra em pegada falsa (pulso por cima da barra) antes de começares; se o pulso doer, usa a pegada normal ou a meia pegada falsa.', 'Sobe para cima da barra com um salto (ou com um apoio), não a puxar: guarda a força dos braços para as pull-ups.', 'Em cima, estabiliza 1 segundo com os braços esticados e começa logo a descer. Ficar 3 ou 4 segundos lá em cima cansa os tríceps antes da parte que interessa.', 'Transição com as costas (os dorsais, como no straight-arm pulldown): no fundo do dip fecha as axilas, cotovelos para trás junto às costelas. Ao passar para baixo da barra, puxa-a contra a barriga, como se a quisesses dobrar em direção aos pés: a barra vai roçando do peito para o esterno, sem se afastar do corpo.', 'Se a barra se afasta do corpo, os cotovelos abrem para os lados ou cais de repente, a tensão ficou só nos braços. Para aprender a sensação: numa barra baixa, com os pés no chão, passa devagar de cima para baixo dela.',
       'Desce devagar, em 4 a 5 segundos no total, a contar "mil e um, mil e dois…": cerca de 2 s até o peito chegar à barra (como num dip), 1 a 2 s na transição e o resto até aos braços esticados. Se a descida for fácil, podes descer mais devagar (até 8 s).',
       'A transição é a parte mais importante, porque é aí que o muscle-up costuma falhar: o peito passa de cima para baixo da barra com os cotovelos dobrados e junto ao corpo e o peito colado à barra. Se não a consegues travar e o corpo cai, usa as pontas dos pés no chão (numa barra baixa) para ajudar. Tira a ajuda aos poucos.',
       'Na transição é normal sentir que se vai cair: é o ponto mais fraco do movimento, porque os músculos do dip (peito e tríceps) deixam de conseguir segurar e os da pull-up (costas e bíceps) ainda não estão em posição de travar. Mantém a barra colada ao corpo e roda o tronco para trás à volta da barra, em vez de cair a direito: quanto mais longe da barra, mais pesado fica.',
@@ -439,7 +439,7 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-export const APP_VERSION = '1.48.4';
+export const APP_VERSION = '1.48.5';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
