@@ -273,6 +273,7 @@ export const EX = {
       'Polia à altura dos olhos ou um pouco acima. Puxa a corda em direção aos olhos.',
       'Agarra a corda com os polegares virados para ti logo desde o início.',
       'Cotovelos altos, à altura dos ombros ou acima.',
+      'Pulsos direitos, na linha do antebraço, do início ao fim: puxa com os cotovelos (para trás e para fora) e as mãos só acompanham. Se os pulsos dobrarem para trás no fim, estás a puxar com as mãos. Se mesmo assim doerem, baixa um pouco o peso.',
       'No fim, os polegares apontam para trás e as mãos ficam ao lado das orelhas (como a pose de mostrar os bíceps). Pausa de 1 segundo.',
       'Se a corda for curta e as mãos não se conseguirem afastar, prende duas cordas no mesmo mosquetão, uma para cada mão.',
       'Na volta, os cotovelos é que se mexem primeiro: junta-os ao centro, à frente da cara, e só depois estica os braços. Volta devagar.',
@@ -439,7 +440,7 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-export const APP_VERSION = '1.48.6';
+export const APP_VERSION = '1.48.7';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
