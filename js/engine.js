@@ -844,7 +844,7 @@ function buildBenchNextTop(slot, exId, o) {
   ];
   const note = `Hoje a série principal é ${fmtNum(o.w)} kg × ${o.reps}, perto do máximo (RPE ${fmtNum(o.rpe)}), com alguém a ajudar (spotter). `
     + `O último aquecimento, ${fmtNum(o.check)} kg × 1, decide: se subir rápido, vais aos ${fmtNum(o.w)} kg; se sair pesado, a série principal passa a ${fmtNum(o.fallback)} kg. `
-    + `Se a 2.ª rep sair muito lenta, para aí: ${fmtNum(o.w)} × 2 também conta. `
+    + (o.reps > 1 ? `Se a 2.ª rep sair muito lenta, para aí: ${fmtNum(o.w)} × 2 também conta. ` : `É uma rep só: monta-te com calma, desce controlado e empurra com tudo. Se a barra parar, o spotter ajuda. `)
     + `Descansa 4 a 5 minutos antes das ${slot.backSets} séries de ${slot.backReps}, que se ajustam ao que fizeres na principal. Filma a série principal de lado, à altura do banco.${o.music ? ` Música para esta série: ${o.music}.` : ''}`;
   return { sets: [...warm, ...sets], note, target: `1×${o.reps} a ${fmtNum(o.w)} kg + ${slot.backSets}×${slot.backReps}` };
 }
