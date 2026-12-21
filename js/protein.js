@@ -122,14 +122,14 @@ export const FOODS = [
   { id: 'pessego', cat: 'fruta', name: 'Pêssego', portion: '1 pêssego', g: 1, meals: ALL },
   { id: 'salada_frutas', cat: 'fruta', name: 'Salada de frutas', portion: '1 taça (~200 g)', g: 1, meals: ALL },
   // Frutos secos e snacks
-  { id: 'amendoas', cat: 'snacks', name: 'Amêndoas', portion: 'um punhado (30 g)', g: 6, meals: PL },
-  { id: 'cajus', cat: 'snacks', name: 'Cajus', portion: 'um punhado (30 g)', g: 5, meals: PL },
+  { id: 'amendoas', cat: 'snacks', name: 'Amêndoas', portion: 'um punhado (30 g)', g: 6, meals: ALL },
+  { id: 'cajus', cat: 'snacks', name: 'Cajus', portion: 'um punhado (30 g)', g: 5, meals: ALL },
   { id: 'nozes', cat: 'snacks', name: 'Nozes', portion: 'um punhado (30 g)', g: 4, meals: PL },
-  { id: 'amendoins', cat: 'snacks', name: 'Amendoins', portion: 'um punhado (30 g)', g: 7, meals: PL },
+  { id: 'amendoins', cat: 'snacks', name: 'Amendoins', portion: 'um punhado (30 g)', g: 7, meals: ALL },
   { id: 'pistacios', cat: 'snacks', name: 'Pistácios', portion: 'um punhado (30 g)', g: 6, meals: PL },
   { id: 'sementes', cat: 'snacks', name: 'Sementes (abóbora, girassol)', portion: '1 colher (15 g)', g: 4, meals: PL },
   { id: 'manteiga_amendoim', cat: 'snacks', name: 'Manteiga de amendoim', portion: '1 colher (15 g)', g: 4, meals: PL },
-  { id: 'tremocos', cat: 'snacks', name: 'Tremoços', portion: '1 taça (~100 g)', g: 16, meals: LAJ },
+  { id: 'mistura_frutos_secos', cat: 'snacks', name: 'Mistura de frutos secos', portion: 'um punhado (30 g)', g: 6, meals: ALL },
   { id: 'barra_proteina', cat: 'snacks', name: 'Barra de proteína', portion: '1 barra', g: 20, meals: PL },
   { id: 'chocolate_negro', cat: 'snacks', name: 'Chocolate negro', portion: '2 quadrados (20 g)', g: 2, meals: PL },
   // Suplementos
