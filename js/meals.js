@@ -5,7 +5,7 @@ import { put, get, list } from './store.js';
 import { rerender, toast } from './ui.js';
 import { WEEKDAYS, MEAL_SLOTS } from './data.js';
 import { FOODS, foodG, addFoods, foodPicker, entryChip, mealTotals, normMeal } from './protein.js';
-import { esc, fmtNum, fmtDate, todayISO, addDays, isoToMs } from './util.js';
+import { esc, fmtNum, fmtDate, todayISO, addDays, isoToMs, weekStart } from './util.js';
 
 const MEALS = MEAL_SLOTS;
 
@@ -66,6 +66,19 @@ export function pantryCounts(iso = todayISO()) {
     out[food] = Math.max(0, bought - eaten);
   }
   return out;
+}
+
+// Meta de cavala por semana (segunda a domingo), por causa do ómega-3 (pedido do Pedro, 23/12)
+export const CAVALA_WEEK = 2;
+export function cavalaWeek(iso = todayISO()) {
+  const from = weekStart(iso);
+  const to = addDays(from, 6);
+  let eaten = 0;
+  for (const h of list('habits')) {
+    if (h.date < from || h.date > to) continue;
+    for (const f of h.foods || []) if (f.food === 'cavala') eaten += f.qty || 1;
+  }
+  return { eaten, target: CAVALA_WEEK, home: pantryCounts(iso).cavala };
 }
 
 function hasKind(kind, iso) {

@@ -6,7 +6,7 @@ import { icons, navigate, rerender, toast, header, segmented, requestWakeLock, m
 import { barbellSVG, platesFor, plateText } from './plates.js';
 import { proteinBlock, bindProtein } from './protein.js';
 import { setLine, sessionMeta } from './view-workout.js';
-import { mealsPanel, bindMeals, logDay, daySwitch, dayWord } from './meals.js';
+import { mealsPanel, bindMeals, logDay, daySwitch, dayWord, cavalaWeek } from './meals.js';
 import { openDayImage } from './story.js';
 import { esc, fmtNum, fmt1, fmtDateLong, fmtDate, todayISO, parseNum, weekStart, fmtDuration, plural, isoToMs, addDays, now } from './util.js';
 
@@ -101,6 +101,12 @@ function habitsCard(realToday, trainingDayToday) {
         if (ws && (!ss || ss.daysSince >= 28)) bits.push(ss ? `ombros há ${ss.daysSince} dias` : 'ombros ainda por medir');
         return bits.length && isToday ? `<div class="daily-row"><div class="daily-label">Medidas</div><div class="daily-value"><span>Última medição: ${bits.join(', ')}.</span> <a class="link" href="#/corpo">Medir</a></div></div>` : '';
       })()}
+      ${isToday ? (() => {
+        const c = cavalaWeek(today);
+        const done = c.eaten >= c.target;
+        const home = c.home === null || c.home === undefined ? '' : c.home > 0 ? ` Em casa: ${fmtNum(c.home)} ${c.home === 1 ? 'lata' : 'latas'}.` : ' Não tens latas em casa: compra mais.';
+        return `<div class="daily-row"><div class="daily-label">Cavala</div><div class="daily-value"><span>${done ? `${icons.check} ` : ''}<strong class="num">${fmtNum(c.eaten)} de ${c.target}</strong> latas esta semana.</span> <span class="muted small">${done ? 'Ómega-3 da semana feito.' : `Come cavala, pelo ómega-3.${home}`}</span></div></div>`;
+      })() : ''}
       <div class="daily-row">
         <div class="daily-label">Peso ${isToday ? 'de hoje' : `de ${esc(dayWord(today))}`}</div>
         ${bwToday
