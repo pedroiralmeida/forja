@@ -440,7 +440,7 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-export const APP_VERSION = '1.48.8';
+export const APP_VERSION = '1.48.9';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
@@ -451,6 +451,9 @@ export const PAUSED_EX = {
   sbd: { from: '2026-11-23', until: '2026-11-29', reason: 'semana de cuidado com os cotovelos' },
   dips: { from: '2026-11-23', until: '2026-11-29', reason: 'semana de cuidado com os cotovelos' },
   pullup_slow: { from: '2026-11-23', until: '2026-11-29', reason: 'semana de cuidado com os cotovelos' },
+  // 23/12: dor no cotovelo (parte de dentro): o próximo Estádio fica sem tentativas nem negatives, para ver se acalma
+  muscle_up: { from: '2026-12-24', until: '2026-12-29', reason: 'cotovelo a acalmar' },
+  mu_negative: { from: '2026-12-24', until: '2026-12-29', reason: 'cotovelo a acalmar' },
 };
 
 // Objetivo intermédio do supino: 80 kg × 3. Quando a série principal do Supera A chegar a triggerW × 3 com RPE
