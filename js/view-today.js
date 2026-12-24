@@ -205,14 +205,26 @@ function doneCard(s) {
 }
 
 // Próximos dias com treino; tocar num mostra o plano dele mais abaixo
-function upcomingList(up, today, shown) {
+// Série principal do supino num treino futuro, para se ver logo na lista (ex.: "Bench press 90 kg × 1")
+function mainLift(u) {
+  const e = E.buildSession(u.day, { iso: u.date }).exercises.find((x) => BENCH_FAMILY.includes(x.ex));
+  const s = e && e.sets.find((x) => x.kind !== 'warm');
+  const reps = s && (s.reps || s.tReps);
+  return s && s.w ? `${E.exInfo(e.ex).name} ${fmtNum(s.w)} kg${reps ? ` × ${typeof reps === 'number' ? fmtNum(reps) : reps}` : ''}` : '';
+}
+
+function upcomingList(up, today, shown, fixed = false) {
   if (!up.length) return '<p class="muted">Sem treinos no plano para os próximos dias.</p>';
+  const seen = new Set();
   return `<ul class="up-list">${up.map((u) => {
+    // Só na primeira vez de cada treino: os pesos da vez seguinte dependem do que fizeres nesta
+    const lift = u.place && !seen.has(u.day) ? mainLift(u) : '';
+    if (u.place) seen.add(u.day);
     const what = u.place
-      ? `<span class="up-what">${esc(E.dayTitle(u.day))}${u.swapped ? ' <span class="tag">trocado</span>' : ''}${u.rain && u.rain.p >= 40 ? ` <span class="muted small">chuva ${u.rain.p}%</span>` : ''}</span>`
+      ? `<span class="up-what">${esc(E.dayTitle(u.day))}${u.swapped ? ' <span class="tag">trocado</span>' : ''}${u.rain && u.rain.p >= 40 ? ` <span class="muted small">chuva ${u.rain.p}%</span>` : ''}${lift ? `<br><span class="muted small">${esc(lift)}</span>` : ''}</span>`
       : `<span class="up-what muted">Reposição, se faltaste a algum treino (sábado ou domingo)</span>`;
     const inner = `<span class="up-day">${esc(dayLabel(u.date, today))} <span class="muted">${esc(fmtDate(u.date))}</span></span>${what}`;
-    return `<li>${u.place
+    return `<li>${u.place && !fixed
       ? `<button class="up-row ${shown && shown.date === u.date ? 'on' : ''}" data-preview="${u.place}:${u.day}:${u.date}">${inner}</button>`
       : `<div class="up-row static">${inner}</div>`}</li>`;
   }).join('')}</ul>`;
@@ -233,18 +245,23 @@ export function renderToday(root) {
   // Já treinaste hoje: mostra o resumo e, abaixo, os próximos treinos
   const doneToday = active ? [] : E.sessions().filter((x) => x.date === today).reverse();
   const isDone = doneToday.length > 0;
-  const up = isDone ? E.upcomingPlan(today) : [];
+  // Próximos treinos: depois de treinares, e também nos dias sem treino marcado (reposição, descanso, corrida)
+  const showUp = isDone || (!active && plan !== 'supera' && plan !== 'estadio');
+  const up = showUp ? E.upcomingPlan(today) : [];
   const nextUp = up.find((u) => u.place);
   const autoPlace = isDone && nextUp ? nextUp.place
     : plan === 'estadio' ? 'estadio' : E.isFlex(plan) && sug.place ? sug.place : 'supera';
   const place = chosenPlace || autoPlace;
   const order = E.dayOrder(place);
-  const next = E.nextDay(place);
+  // Depois de treinares, "a seguir" é o próximo treino marcado nesse sítio, não um extra desta semana
+  const upHere = isDone ? up.find((u) => u.place === place) : null;
+  const next = upHere ? upHere.day : E.nextDay(place);
   const day = chosenDay && order.includes(chosenDay) ? chosenDay : next;
   const shown = isDone ? (up.find((u) => u.place === place && u.day === day) || up.find((u) => u.place === place) || null) : null;
   const hoursIso = shown ? shown.date : today;
   const deloadOn = E.isDeloadWeek();
-  const session = E.buildSession(day, { deload: deloadOn });
+  // Monta o treino com as regras do dia em que vai ser feito (a próxima semana já não é de deload, por exemplo)
+  const session = E.buildSession(day, { iso: hoursIso });
   const tpl = DAYS[day];
   const hours = E.placeHours(place, hoursIso);
   const hoursWhen = hoursIso === today ? 'hoje' : hoursIso === addDays(today, 1) ? 'amanhã' : weekdayName(hoursIso);
@@ -412,10 +429,16 @@ export function renderToday(root) {
             <span class="plan-weight">${esc(weightSummary(e))}</span>
           </li>`).join('')}
       </ol>
-      ${active ? '' : `<button class="btn ${isDone ? 'secondary' : 'primary'} block big" data-act="start">${isDone ? 'Começar outro treino hoje' : 'Começar treino'}</button>`}
+      ${active ? '' : `<button class="btn ${isDone ? 'secondary' : 'primary'} block big" data-act="start">${isDone ? 'Começar outro treino hoje' : 'Começar treino'}</button>${isDone && deloadOn && !session.deload ? '<p class="muted small">Se o começares hoje, sai em versão de deload, porque esta semana ainda é leve.</p>' : ''}`}
       ${!active && trainingDay && !skippedToday && !isDone ? `<button class="btn ghost block small skip-btn" data-act="skip-today">Hoje não dá para treinar</button>` : ''}
     </div>
   </section>${isDone ? '</details>' : ''}`;
+  if (showUp && !isDone && nextUp) {
+    html += `<section class="panel next-panel">
+      <h2 class="panel-title">Próximos treinos</h2>
+      ${upcomingList(up, today, null, true)}
+    </section>`;
+  }
 
   html += `<div class="two-col">`;
   html += habitsCard(today, trainingDay && !isDone);

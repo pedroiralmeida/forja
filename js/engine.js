@@ -824,7 +824,7 @@ function buildTopBackoff(slot, exId, deload) {
 
 // Série principal combinada (BENCH_NEXT_TOP): primeiro Supera A entre from e until, enquanto não houver
 // esse treino registado
-export function benchNextTopDue(slot, iso = todayISO()) {
+export function benchNextTopDue(slot, iso = planToday()) {
   const o = BENCH_NEXT_TOP;
   if (!o || slot.id !== o.slot || iso < o.from || iso > o.until) return false;
   return !sessions().some((s) => s.date >= o.from && s.exercises.some((e) => e.slotId === o.slot && workSets(e).some((x) => x.kind === 'top')));
@@ -872,7 +872,7 @@ export function benchTargetDone() {
 
 // Supino pesado ontem (por exemplo, um teste ao domingo): o Supera A de hoje fica leve
 function heavyBenchYesterday() {
-  const y = addDays(todayISO(), -1);
+  const y = addDays(planToday(), -1);
   return sessions().some((x) => x.date === y && x.exercises.some((e) => e.ex === 'bench' && workSets(e).some((s) => (s.rpe || 0) >= 8)));
 }
 
@@ -1002,7 +1002,7 @@ function buildDouble(slot, exId, deload) {
     }
   }
   // Objetivo pedido pelo Pedro para o próximo treino deste slot (ex.: 72,5 kg × 8 no Supera B)
-  const ov = BENCH_NEXT_VOLUME && BENCH_NEXT_VOLUME.slot === slot.id && todayISO() >= BENCH_NEXT_VOLUME.from && todayISO() <= BENCH_NEXT_VOLUME.until
+  const ov = BENCH_NEXT_VOLUME && BENCH_NEXT_VOLUME.slot === slot.id && planToday() >= BENCH_NEXT_VOLUME.from && planToday() <= BENCH_NEXT_VOLUME.until
     && !sessions().some((s) => s.date >= BENCH_NEXT_VOLUME.from && s.exercises.some((e) => e.slotId === slot.id && workSets(e).length));
   if (ov && !deload) {
     w = BENCH_NEXT_VOLUME.w;
@@ -1074,7 +1074,7 @@ function buildSkill(slot, deload) {
   const all = stage[slot.focus] || stage.main;
   const paused = all.filter((d) => pausedInfo(d.ex));
   // Regresso das negatives depois da pausa: 2 séries de 1, até saírem uma vez sem dor no cotovelo
-  const back = PAUSED_EX.mu_negative && PAUSED_EX.mu_negative.elbow && todayISO() >= PAUSED_EX.mu_negative.from && !elbowGate(PAUSED_EX.mu_negative).negClean;
+  const back = PAUSED_EX.mu_negative && PAUSED_EX.mu_negative.elbow && planToday() >= PAUSED_EX.mu_negative.from && !elbowGate(PAUSED_EX.mu_negative).negClean;
   const drills = all.filter((d) => !paused.includes(d)).map((d) => (back && d.ex === 'mu_negative' ? { ...d, sets: 2, min: 1, max: 1, note: `Regresso depois da pausa: 2 séries de 1, bem lentas, e grava de lado. Se a dor no cotovelo passar de 3 em 10, para. ${(d.note || '').replace('Logo a seguir às tentativas. ', '')}`.trim() } : d));
   const pausedNote = paused.map((d) => (PAUSED_EX[d.ex].until ? ` ${EX[d.ex].name} em pausa até ${fmtDate(PAUSED_EX[d.ex].until)} (${PAUSED_EX[d.ex].reason}).` : ` ${EX[d.ex].name} em pausa ${PAUSED_EX[d.ex].reason}.`)).join('');
   return drills.map((d, i) => {
@@ -1154,7 +1154,7 @@ function elbowGate(p) {
 }
 
 // Exercício em pausa hoje? (PAUSED_EX, entre from e until, inclusive)
-export function pausedInfo(ex, iso = todayISO()) {
+export function pausedInfo(ex, iso = planToday()) {
   const p = ex && PAUSED_EX[ex];
   if (!p) return null;
   if (p.from && iso < p.from) return null;
@@ -1166,12 +1166,26 @@ export function pausedInfo(ex, iso = todayISO()) {
   return p;
 }
 
-export function buildSession(day, { deload = false } = {}) {
+// Data para a qual se está a montar o treino. Normalmente é hoje; ao ver um treino futuro (ex.: o de segunda, visto na
+// quinta) é o dia desse treino, para valerem as regras desse dia: deload, objetivos marcados, pausas e exercícios por fazer
+let buildIso = null;
+const planToday = () => buildIso || todayISO();
+
+export function buildSession(day, opts = {}) {
+  buildIso = opts.iso || null;
+  try {
+    return buildSessionFor(day, opts.deload ?? isDeloadWeek(planToday()));
+  } finally {
+    buildIso = null;
+  }
+}
+
+function buildSessionFor(day, deload) {
   const tpl = DAYS[day];
   let exercises = tpl.slots.filter((slot) => !pausedInfo(slot.ex)).flatMap((slot) => buildEntry(slot, deload));
-  if (tpl.place === 'estadio' && ESTADIO_ONE_OFF && ESTADIO_ONE_OFF.date === todayISO()) exercises = applyEstadioOneOff(day, exercises, ESTADIO_ONE_OFF);
+  if (tpl.place === 'estadio' && ESTADIO_ONE_OFF && ESTADIO_ONE_OFF.date === planToday()) exercises = applyEstadioOneOff(day, exercises, ESTADIO_ONE_OFF);
   if (!deload && !tpl.manual) exercises = addCarryOver(tpl.place, exercises);
-  return { id: uid(), day, date: todayISO(), startedAt: now(), deload, notes: '', exercises };
+  return { id: uid(), day, date: planToday(), startedAt: now(), deload, notes: '', exercises };
 }
 
 // Exercícios que ficaram por fazer nos últimos treinos do mesmo sítio (10/12, pedido do Pedro):
@@ -1181,7 +1195,7 @@ const NO_CARRY = new Set(['bench', 'bench_paused', 'bench_close', 'mu_band', 'ex
 const CARRY_DAYS = 14;
 const CARRY_MAX = 2;
 export function carryOverCandidates(place, todayExIds = []) {
-  const today = todayISO();
+  const today = planToday();
   const from = addDays(today, -CARRY_DAYS);
   const past = sessions().filter((s) => s.date >= from && s.date < today && DAYS[s.day] && DAYS[s.day].place === place)
     .sort((a, b) => (b.date + (b.startedAt || 0)).localeCompare(a.date + (a.startedAt || 0)));
