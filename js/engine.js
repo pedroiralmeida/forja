@@ -1073,8 +1073,10 @@ function buildSkill(slot, deload) {
   const stage = MU_STAGES[muStage() - 1];
   const all = stage[slot.focus] || stage.main;
   const paused = all.filter((d) => pausedInfo(d.ex));
-  const drills = all.filter((d) => !paused.includes(d));
-  const pausedNote = paused.map((d) => ` ${EX[d.ex].name} em pausa até ${fmtDate(PAUSED_EX[d.ex].until)} (${PAUSED_EX[d.ex].reason}).`).join('');
+  // Regresso das negatives depois da pausa: 2 séries de 1, até saírem uma vez sem dor no cotovelo
+  const back = PAUSED_EX.mu_negative && PAUSED_EX.mu_negative.elbow && todayISO() >= PAUSED_EX.mu_negative.from && !elbowGate(PAUSED_EX.mu_negative).negClean;
+  const drills = all.filter((d) => !paused.includes(d)).map((d) => (back && d.ex === 'mu_negative' ? { ...d, sets: 2, min: 1, max: 1, note: `Regresso depois da pausa: 2 séries de 1, bem lentas, e grava de lado. Se a dor no cotovelo passar de 3 em 10, para. ${(d.note || '').replace('Logo a seguir às tentativas. ', '')}`.trim() } : d));
+  const pausedNote = paused.map((d) => (PAUSED_EX[d.ex].until ? ` ${EX[d.ex].name} em pausa até ${fmtDate(PAUSED_EX[d.ex].until)} (${PAUSED_EX[d.ex].reason}).` : ` ${EX[d.ex].name} em pausa ${PAUSED_EX[d.ex].reason}.`)).join('');
   return drills.map((d, i) => {
     const info = EX[d.ex];
     const n = deload ? deloadSets(d.sets) : d.sets;
@@ -1142,12 +1144,25 @@ export function buildEntry(slot, deload) {
   return [{ key: slot.id, slotId: slot.id, ex: exId, mode: slot.mode, target: r.target, note: r.note, sets: r.sets, prescribed: prescribedOf(r.sets) }];
 }
 
+// Pausa por causa do cotovelo: olha para os treinos do Estádio desde o início da pausa
+function elbowGate(p) {
+  const done = sessions().filter((x) => /^E/.test(x.day || '') && x.finishedAt && x.date >= p.from);
+  const clean = (x) => { const pain = (x.feedback && x.feedback.pain) || []; return pain.length > 0 && !pain.includes('cotovelo'); };
+  const lastClean = done.length > 0 && clean(done[0]); // sessions() vem do mais recente para o mais antigo
+  const negClean = done.some((x) => clean(x) && x.exercises.some((e) => e.ex === 'mu_negative' && workSets(e).length));
+  return { lastClean, negClean };
+}
+
 // Exercício em pausa hoje? (PAUSED_EX, entre from e until, inclusive)
 export function pausedInfo(ex, iso = todayISO()) {
   const p = ex && PAUSED_EX[ex];
   if (!p) return null;
   if (p.from && iso < p.from) return null;
   if (p.until && iso > p.until) return null;
+  if (p.elbow) {
+    const g = elbowGate(p);
+    if (g.lastClean && (p.elbow === 'clean' || g.negClean)) return null;
+  }
   return p;
 }
 
