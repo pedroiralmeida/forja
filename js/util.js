@@ -10,12 +10,23 @@ export function now() {
   return Date.now();
 }
 
-// Data local no formato AAAA-MM-DD
-export function todayISO(d = new Date()) {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+const p2 = (n) => (n < 10 ? `0${n}` : `${n}`);
+
+// Data local no formato AAAA-MM-DD. "Hoje" é pedido milhares de vezes por ecrã: a resposta fica guardada
+// durante um minuto, no máximo, e nunca passa da meia-noite.
+let dayISO = '';
+let dayFrom = 0;
+let dayTo = 0;
+export function todayISO(d) {
+  if (d) return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+  const t = Date.now();
+  if (t < dayFrom || t >= dayTo) {
+    const n = new Date(t);
+    dayISO = todayISO(n);
+    dayFrom = t;
+    dayTo = Math.min(t + 60000, new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1).getTime());
+  }
+  return dayISO;
 }
 
 export function isoToDate(iso) {
@@ -27,22 +38,30 @@ export function isoToMs(iso) {
   return isoToDate(iso).getTime();
 }
 
+// Contas com dias: feitas com o número do dia (em UTC), por isso não dependem da hora de verão nem criam datas locais
+const dayNum = (iso) => Date.UTC(iso.slice(0, 4), iso.slice(5, 7) - 1, iso.slice(8, 10)) / DAY_MS;
+function isoOfDay(n) {
+  const d = new Date(n * DAY_MS);
+  return `${d.getUTCFullYear()}-${p2(d.getUTCMonth() + 1)}-${p2(d.getUTCDate())}`;
+}
+
 export function addDays(iso, n) {
-  const d = isoToDate(iso);
-  d.setDate(d.getDate() + n);
-  return todayISO(d);
+  return isoOfDay(dayNum(iso) + n);
 }
 
 export function daysBetween(aIso, bIso) {
-  return Math.round((isoToMs(bIso) - isoToMs(aIso)) / DAY_MS);
+  return dayNum(bIso) - dayNum(aIso);
 }
 
-// Segunda-feira da semana de uma data
+// Segunda-feira da semana de uma data (o dia 0, 1/1/1970, foi uma quinta)
 export function weekStart(iso) {
-  const d = isoToDate(iso);
-  const dow = (d.getDay() + 6) % 7; // 0 = segunda
-  d.setDate(d.getDate() - dow);
-  return todayISO(d);
+  const n = dayNum(iso);
+  return isoOfDay(n - ((n + 3) % 7));
+}
+
+// Dia da semana de uma data: 0 = domingo
+export function weekday(iso) {
+  return (dayNum(iso) + 4) % 7;
 }
 
 // Aceita "62,5" ou "62.5"
@@ -67,24 +86,39 @@ export function fmt1(n) {
   return nf1.format(n);
 }
 
+// Criar um formatador do Intl custa muito mais do que usá-lo: cada um é criado uma vez e reaproveitado
+const signedFmt = new Map();
 export function fmtSigned(n, digits = 1) {
   if (n === null || n === undefined || !Number.isFinite(n)) return '—';
-  const s = new Intl.NumberFormat('pt-PT', { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(Math.abs(n));
+  let f = signedFmt.get(digits);
+  if (!f) signedFmt.set(digits, f = new Intl.NumberFormat('pt-PT', { maximumFractionDigits: digits, minimumFractionDigits: digits }));
+  const s = f.format(Math.abs(n));
   if (Math.abs(n) < Math.pow(10, -digits) / 2) return s;
   return (n > 0 ? '+' : '−') + s;
 }
 
-export function fmtDate(iso, opts = { day: 'numeric', month: 'short' }) {
+const dateFmt = new Map();
+function dateFormat(opts) {
+  const k = JSON.stringify(opts);
+  let f = dateFmt.get(k);
+  if (!f) dateFmt.set(k, f = new Intl.DateTimeFormat('pt-PT', opts));
+  return f;
+}
+const SHORT = { day: 'numeric', month: 'short' };
+const LONG = { weekday: 'long', day: 'numeric', month: 'long' };
+const MONTH = { month: 'long', year: 'numeric' };
+
+export function fmtDate(iso, opts = SHORT) {
   if (!iso) return '';
-  return new Intl.DateTimeFormat('pt-PT', opts).format(isoToDate(iso));
+  return dateFormat(opts).format(isoToDate(iso));
 }
 
 export function fmtDateLong(iso) {
-  return fmtDate(iso, { weekday: 'long', day: 'numeric', month: 'long' });
+  return fmtDate(iso, LONG);
 }
 
 export function fmtMonthYear(ms) {
-  return new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(new Date(ms));
+  return dateFormat(MONTH).format(new Date(ms));
 }
 
 export function fmtDuration(ms) {
@@ -112,16 +146,20 @@ export function clamp(x, a, b) {
   return Math.min(b, Math.max(a, x));
 }
 
+const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const escChar = (c) => ESC[c];
 export function esc(s) {
-  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  return String(s ?? '').replace(/[&<>"']/g, escChar);
 }
 
+// Espera que as chamadas parem durante ms e só então corre fn. flush: corre já, se houver alguma à espera
 export function debounce(fn, ms) {
-  let t;
-  return (...args) => {
-    clearTimeout(t);
-    t = setTimeout(() => fn(...args), ms);
-  };
+  let t = null;
+  const run = () => { t = null; fn(); };
+  const d = () => { clearTimeout(t); t = setTimeout(run, ms); };
+  d.cancel = () => { clearTimeout(t); t = null; };
+  d.flush = () => { if (t !== null) { clearTimeout(t); run(); } };
+  return d;
 }
 
 export function mean(arr) {

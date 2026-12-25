@@ -7,13 +7,12 @@ import { barbellSVG, platesFor, plateText } from './plates.js';
 import { proteinBlock, bindProtein } from './protein.js';
 import { setLine, sessionMeta } from './view-workout.js';
 import { mealsPanel, bindMeals, logDay, daySwitch, dayWord, cavalaWeek } from './meals.js';
-import { openDayImage } from './story.js';
-import { esc, fmtNum, fmt1, fmtDateLong, fmtDate, todayISO, parseNum, weekStart, fmtDuration, plural, isoToMs, addDays, now } from './util.js';
+import { esc, fmtNum, fmt1, fmtDateLong, fmtDate, todayISO, parseNum, weekStart, weekday, fmtDuration, plural, addDays, now } from './util.js';
 
 const PLACE_NAME = { supera: 'Supera', estadio: 'Estádio' };
 
 function weekdayName(iso) {
-  return WEEKDAYS[new Date(isoToMs(iso)).getDay()].toLowerCase();
+  return WEEKDAYS[weekday(iso)].toLowerCase();
 }
 
 // Escolha do motivo de uma falta (guardado em days/<data>)
@@ -44,6 +43,7 @@ async function askReason(iso, { skip = false } = {}) {
 
 let chosenDay = null;
 let chosenPlace = null;
+let editBw = null; // dia cujo peso estás a corrigir
 export function resetChosenDay() {
   chosenDay = null;
   chosenPlace = null;
@@ -109,9 +109,9 @@ function habitsCard(realToday, trainingDayToday) {
       })() : ''}
       <div class="daily-row">
         <div class="daily-label">Peso ${isToday ? 'de hoje' : `de ${esc(dayWord(today))}`}</div>
-        ${bwToday
+        ${bwToday && editBw !== today
           ? `<div class="daily-value"><span class="num big2">${fmt1(bwToday.kg)} kg</span> <button class="link" data-act="bw-edit">Alterar</button></div>`
-          : `<form class="inline-form" data-form="bw"><input name="kg" inputmode="decimal" placeholder="${fmt1(E.latestBodyweight())}" aria-label="Peso em kg" class="input num"><span class="unit">kg</span><button class="btn secondary small">Guardar</button></form>`}
+          : `<form class="inline-form" data-form="bw"><input name="kg" inputmode="decimal" ${bwToday ? `value="${fmtNum(bwToday.kg)}"` : `placeholder="${fmt1(E.latestBodyweight())}"`} aria-label="Peso em kg" class="input num"><span class="unit">kg</span><button class="btn secondary small">Guardar</button>${bwToday ? '<button type="button" class="btn ghost small" data-act="bw-cancel">Cancelar</button>' : ''}</form>`}
       </div>
       <div class="daily-row">
         <div class="daily-label">Proteína <span class="muted">aprox.</span></div>
@@ -129,7 +129,7 @@ function habitsCard(realToday, trainingDayToday) {
         <div class="daily-value">
           <button class="toggle ${h.wristMob ? 'on' : ''}" data-act="wrist-mob" aria-pressed="${!!h.wristMob}">${h.wristMob ? icons.check + ' Feito' : 'Marcar como feito'}</button>
           <span class="muted small">Mobilidade para o false grip, 2 min${E.habitStreak('wristMob') > 1 ? `, ${E.habitStreak('wristMob')} dias seguidos` : ''}</span>
-          <details class="wrist-how"><summary>Como fazer</summary><ol class="small">
+          <details class="wrist-how" data-keep="wrist-how"><summary>Como fazer</summary><ol class="small">
             <li>De joelhos, costas das mãos no chão e dedos virados para os joelhos. Estica os cotovelos o mais que puderes, sem as mãos levantarem: 15 s.</li>
             <li>Na mesma posição, com os cotovelos esticados, tenta juntar as mãos uma à outra sem as mexer: 10 s.</li>
             <li>Mãos fechadas, com os nós dos dedos no chão: estica os cotovelos e volta, 10 vezes.</li>
@@ -159,14 +159,15 @@ function weekDots(st, today) {
   return `<div class="week-dots" aria-label="Dias desta semana">${st.days.map((d) => {
     const t = d.plan === 'supera' || d.plan === 'estadio';
     const kind = d.status === 'feito' || d.status === 'extra' ? 'done' : d.status === 'falhado' ? 'miss' : t || E.isFlex(d.plan) ? 'todo' : 'rest';
-    const letter = WEEKDAYS[new Date(isoToMs(d.date)).getDay()].slice(0, 3);
+    const letter = WEEKDAYS[weekday(d.date)].slice(0, 3);
     const what = d.plan === 'livre-supera' ? 'reposição no Supera' : E.isFlex(d.plan) ? 'reposição' : PLACE_NAME[d.plan] || d.plan;
     return `<span class="wd ${kind} ${d.date === today ? 'today' : ''} ${E.isFlex(d.plan) ? 'flex' : ''}" title="${esc(`${fmtDate(d.date)}: ${what}, ${lbl[d.status] || ''}`)}"><i>${letter}</i></span>`;
   }).join('')}</div>`;
 }
 
 function clock(ms) {
-  return ms ? new Date(ms).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }) : '';
+  const d = new Date(ms);
+  return ms ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : '';
 }
 
 function dayLabel(iso, today) {
@@ -204,10 +205,14 @@ function doneCard(s) {
   </section>`;
 }
 
+// Treino que a app vai pedir num dia, só para mostrar. Montá-lo dá trabalho e o Hoje mostra vários: fica guardado
+// até algum treino, peso ou definição mudar. O treino a sério monta-se de novo em "Começar treino".
+const preview = (day, iso) => E.cached(`preview ${day} ${iso}`, () => E.buildSession(day, { iso }));
+
 // Próximos dias com treino; tocar num mostra o plano dele mais abaixo
 // Série principal do supino num treino futuro, para se ver logo na lista (ex.: "Bench press 90 kg × 1")
 function mainLift(u) {
-  const e = E.buildSession(u.day, { iso: u.date }).exercises.find((x) => BENCH_FAMILY.includes(x.ex));
+  const e = preview(u.day, u.date).exercises.find((x) => BENCH_FAMILY.includes(x.ex));
   const s = e && e.sets.find((x) => x.kind !== 'warm');
   const reps = s && (s.reps || s.tReps);
   return s && s.w ? `${E.exInfo(e.ex).name} ${fmtNum(s.w)} kg${reps ? ` × ${typeof reps === 'number' ? fmtNum(reps) : reps}` : ''}` : '';
@@ -261,7 +266,7 @@ export function renderToday(root) {
   const hoursIso = shown ? shown.date : today;
   const deloadOn = E.isDeloadWeek();
   // Monta o treino com as regras do dia em que vai ser feito (a próxima semana já não é de deload, por exemplo)
-  const session = E.buildSession(day, { iso: hoursIso });
+  const session = preview(day, hoursIso);
   const tpl = DAYS[day];
   const hours = E.placeHours(place, hoursIso);
   const hoursWhen = hoursIso === today ? 'hoje' : hoursIso === addDays(today, 1) ? 'amanhã' : weekdayName(hoursIso);
@@ -387,15 +392,15 @@ export function renderToday(root) {
     </section>`;
   }
 
-  html += `${isDone ? `<details class="next-details" ${chosenDay || chosenPlace ? 'open' : ''}><summary>${shown ? `Ver o treino de ${esc(dayLabel(shown.date, today).toLowerCase())} em detalhe` : 'Ver os treinos em detalhe'}</summary>` : ''}<section class="today-hero">
+  html += `${isDone ? `<details class="next-details" data-keep="next-details" ${chosenDay || chosenPlace ? 'open' : ''}><summary>${shown ? `Ver o treino de ${esc(dayLabel(shown.date, today).toLowerCase())} em detalhe` : 'Ver os treinos em detalhe'}</summary>` : ''}<section class="today-hero">
     <div class="place-row">
-      <div class="seg place-pick" role="tablist" aria-label="Onde treinas">
-        ${['supera', 'estadio'].map((pl) => `<button role="tab" class="seg-btn ${pl === place ? 'on' : ''}" data-place="${pl}" aria-selected="${pl === place}">${esc(PLACES[pl].short)}${plan === pl ? ' <small>(plano)</small>' : sug && sug.place === pl ? ' <small>(sugerido)</small>' : ''}</button>`).join('')}
+      <div class="seg place-pick" role="group" aria-label="Onde treinas">
+        ${['supera', 'estadio'].map((pl) => `<button class="seg-btn ${pl === place ? 'on' : ''}" data-place="${pl}" aria-pressed="${pl === place}">${esc(PLACES[pl].short)}${plan === pl ? ' <small>(plano)</small>' : sug && sug.place === pl ? ' <small>(sugerido)</small>' : ''}</button>`).join('')}
       </div>
       <p class="place-hours ${hours && !hours.open ? 'closed' : ''}">${hours && hours.always ? 'Parque de calistenia com acesso livre' : hours && hours.open ? `Aberto ${hoursWhen} das ${hours.from} às ${hours.to} <span class="muted">(${hours.holiday ? `${esc(hours.holiday)}: horário de feriado` : 'horário do Supera'})</span>` : `Fechado ${hoursWhen} <span class="muted">(horário do Supera)</span>`}</p>
     </div>
-    <div class="day-pick" role="tablist" aria-label="Escolher o treino">
-      ${order.map((d) => `<button role="tab" class="day-chip ${d === day ? 'on' : ''}" data-day="${d}" aria-selected="${d === day}">
+    <div class="day-pick" role="group" aria-label="Escolher o treino">
+      ${order.map((d) => `<button class="day-chip ${d === day ? 'on' : ''}" data-day="${d}" aria-pressed="${d === day}">
         <span class="day-letter">${d}</span><span class="day-name">${esc(DAYS[d].title)}</span>${d === next ? '<span class="day-next">a seguir</span>' : E.isExtraDay(d) ? '<span class="day-next extra">extra</span>' : ''}</button>`).join('')}
     </div>
     <div class="hero-main">
@@ -530,7 +535,13 @@ export function renderToday(root) {
     } else if (a === 'day-image') {
       const d = act.closest('[data-log-date]')?.dataset.logDate || today;
       act.disabled = true;
-      await openDayImage(d, d === today ? 'do dia' : `de ${dayWord(d)}`);
+      try {
+        const { openDayImage } = await import('./story.js'); // só faz falta aqui
+        await openDayImage(d, d === today ? 'do dia' : `de ${dayWord(d)}`);
+      } catch (err) {
+        console.error(err);
+        toast('Não foi possível criar a imagem');
+      }
       act.disabled = false;
     } else if (a === 'sleep-band') {
       const d = act.closest('[data-log-date]')?.dataset.logDate || today;
@@ -551,7 +562,12 @@ export function renderToday(root) {
       put('habits', d, { ...h, creatine: !h.creatine });
       rerender();
     } else if (a === 'bw-edit') {
-      remove('bodyweight', act.closest('[data-log-date]')?.dataset.logDate || today);
+      // O peso antigo só sai quando guardares o novo (antes apagava-se logo, e se não acabasses o dia ficava sem peso)
+      editBw = act.closest('[data-log-date]')?.dataset.logDate || today;
+      rerender();
+      document.querySelector('[data-form="bw"] input')?.select();
+    } else if (a === 'bw-cancel') {
+      editBw = null;
       rerender();
     } else if (a === 'deload-on') {
       const wk = weekStart(today);
@@ -588,6 +604,7 @@ export function renderToday(root) {
       return;
     }
     const d = f.closest('[data-log-date]')?.dataset.logDate || today;
+    editBw = null;
     put('bodyweight', d, E.bodyweightRecord(d, kg, d === today ? 'hoje' : 'registo atrasado'));
     toast(d === today ? 'Peso guardado' : `Peso de ${dayWord(d)} guardado`);
     rerender();
@@ -640,8 +657,8 @@ export function renderOnboarding(root) {
       onboarded: true,
       plates,
       baseline: { date: today, bench: { w, reps, rpe: Number(f.rpe.value) }, pullups, bw },
-    });
-    put('bodyweight', today, E.bodyweightRecord(today, bw, 'inicio'));
+    }, { initial: true });
+    put('bodyweight', today, E.bodyweightRecord(today, bw, 'inicio'), { auto: true });
     toast(`Pronto. 1RM estimado de partida: ${fmt1(E.e1rm(w, reps, Number(f.rpe.value)))} kg`, { timeout: 5000 });
     navigate('#/hoje');
   });

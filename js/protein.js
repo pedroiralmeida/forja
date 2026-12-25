@@ -202,6 +202,10 @@ export function foodG(f) {
 // Catálogo + alimentos escritos à mão (com nome) já usados. Numa refeição, primeiro o que já comeste
 // nessa refeição, depois o que costuma entrar nela; a seguir, o mais usado nos últimos 60 dias.
 function catalog(meal = null, includeHidden = false) {
+  return E.cachedAll(`catalog ${meal} ${includeHidden}`, () => buildCatalog(meal, includeHidden));
+}
+
+function buildCatalog(meal, includeHidden) {
   // Conta só os dias anteriores a hoje: assim a ordem não muda enquanto escolhes (os alimentos ficam parados no sítio)
   const today = todayISO();
   const from = addDays(today, -60);
@@ -333,7 +337,7 @@ function eatenByMeal(h) {
 }
 
 function adjustForm() {
-  return `<details class="prot-adjust"><summary>Acertar o total</summary>
+  return `<details class="prot-adjust" data-keep="prot-adjust"><summary>Acertar o total</summary>
     <form class="prot-form" data-form="prot">
       <span class="with-unit"><input name="g" inputmode="decimal" autocomplete="off" class="input num" placeholder="30" aria-label="Gramas de proteína"><i>g</i></span>
       <button class="btn secondary small" name="op" value="add">Somar</button>
@@ -411,7 +415,7 @@ export function addFoods(iso, items, meta = {}, label = 'Refeição') {
 async function manageFoods() {
   const hidden = new Set(E.S().hiddenFoods || []);
   const deleted = new Set(E.S().deletedFoods || []);
-  const foods = catalog(null, true).sort((a, b) => a.name.localeCompare(b.name, 'pt'));
+  const foods = [...catalog(null, true)].sort((a, b) => a.name.localeCompare(b.name, 'pt'));
   const row = (f) => `<div class="food-manage-row" data-row="${esc(f.id)}">
       <label class="field-check"><input type="checkbox" data-fid="${esc(f.id)}" ${hidden.has(f.id) ? '' : 'checked'}> ${esc(f.name)} <span class="muted small">${fmtNum(foodG(f))} g</span></label>
       ${f.id.startsWith('c:') ? `<button type="button" class="link small danger" data-del-food="${esc(f.id)}">Apagar</button>` : ''}

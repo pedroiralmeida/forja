@@ -17,11 +17,48 @@
   <link rel="preload" href="fonts/barlow-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/app.css">
   <script>
-    try {
-      var s = JSON.parse(localStorage.getItem('forja.state.v1') || '{}');
-      document.documentElement.dataset.theme = (s.settings && s.settings.theme) || 'auto';
-    } catch (e) {}
+    try { document.documentElement.dataset.theme = localStorage.getItem('forja.theme') || 'auto'; } catch (e) {}
+
+    // Rede de segurança: se o código não carregar (por exemplo, uma atualização que ficou a meio), a app descarrega-o todo
+    // outra vez, uma só vez, e só troca o que tem se vier tudo. Se mesmo assim não abrir, mostra um botão. Nunca mexe nos dados.
+    async function forjaRepair(auto) {
+      const view = document.getElementById('view');
+      if (auto && view?.firstElementChild) return; // afinal abriu
+      try {
+        if (auto && sessionStorage.getItem('forja.reparada')) throw new Error('A reparação automática não chegou');
+        sessionStorage.setItem('forja.reparada', '1');
+        const get = async (u) => { const r = await fetch(`${u}?rede=${Date.now()}`, { cache: 'reload' }); if (!r.ok) throw new Error(u); return r; };
+        const news = [];
+        for (const name of await caches.keys()) {
+          if (!name.startsWith('forja-v')) continue;
+          const cache = await caches.open(name);
+          news.push(...await Promise.all((await cache.keys()).map(async ({ url }) => [cache, url, await get(url)])));
+        }
+        if (!news.length) await Promise.all(performance.getEntriesByType('resource').filter((x) => x.name.startsWith(location.origin)).map((x) => fetch(x.name, { cache: 'reload' })));
+        for (const [cache, url, file] of news) await cache.put(url, file);
+        await Promise.all(news.map(([, url]) => fetch(url, { cache: 'reload' }))); // o browser também os tem em memória
+        location.reload();
+      } catch (e) {
+        console.error(e);
+        if (view) view.innerHTML = '<section class="panel"><h1>A app não abriu</h1><p>Os teus dados estão guardados. Vê se tens internet e carrega em Reparar.</p><button class="btn primary" onclick="forjaRepair()">Reparar</button></section>';
+      }
+    }
+    addEventListener('error', (e) => { if (e.target.tagName === 'SCRIPT' || e.error instanceof SyntaxError) forjaRepair(true); }, true);
   </script>
+  <!-- O código vai todo buscar-se ao mesmo tempo, em vez de ficheiro a ficheiro à medida que uns pedem os outros -->
+  <link rel="modulepreload" href="js/main.js">
+  <link rel="modulepreload" href="js/util.js">
+  <link rel="modulepreload" href="js/data.js">
+  <link rel="modulepreload" href="js/store.js">
+  <link rel="modulepreload" href="js/engine.js">
+  <link rel="modulepreload" href="js/ui.js">
+  <link rel="modulepreload" href="js/view-today.js">
+  <link rel="modulepreload" href="js/view-workout.js">
+  <link rel="modulepreload" href="js/protein.js">
+  <link rel="modulepreload" href="js/meals.js">
+  <link rel="modulepreload" href="js/plates.js">
+  <!-- Os dados começam logo a ser lidos, sem esperar pelo resto do código -->
+  <script type="module" async src="js/db.js"></script>
 </head>
 <body>
   <nav class="rail" id="nav" aria-label="Navegação principal"></nav>

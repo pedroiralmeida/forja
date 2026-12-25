@@ -33,13 +33,15 @@ No PC, o Chrome e o Edge mostram um ícone de instalar na barra de endereço.
 
 ## Sincronizar PC e telemóvel
 
-Na app: **Mais → Sincronização**. Há um link que abre o GitHub já com a permissão certa (só `gist`). Gera o token, cola-o na app e repete no outro dispositivo com o mesmo token. A app guarda os dados num gist secreto chamado `forja-dados.json` e junta as alterações dos vários dispositivos automaticamente.
+Na app: **Mais → Sincronização**, e segue os passos. A app guarda os dados num ficheiro (`forja-dados.json`) de um repositório **privado** do GitHub, só teu, com um token que só dá acesso a esse repositório. Repete no outro dispositivo com o mesmo token. As alterações dos vários dispositivos juntam-se sozinhas e o histórico do repositório permite recuar a qualquer dia. (A alternativa antiga, um gist secreto, continua a funcionar.)
 
 Faz também um backup de vez em quando em **Mais → Backup e dados**.
 
 ## Atualizar a app
 
-Depois de mudares ficheiros, sobe a `VERSION` no topo do `sw.js` (por exemplo `forja-v1.0.1`) e faz push. Na próxima vez que abrires a app aparece "Há uma versão nova da app" com um botão para atualizar.
+Depois de mudares ficheiros, sobe a versão nos dois sítios, `APP_VERSION` em `js/data.js` e `VERSION` em `sw.js` (por exemplo `1.50.1` e `forja-v1.50.1`), e faz push. A app atualiza-se sozinha da próxima vez que a abrires ou voltares a ela. Durante um treino mostra só um aviso, e se tiveres alguma coisa a meio (texto por guardar, uma janela aberta, um treino a ser corrigido) espera que acabes.
+
+Se criares um ficheiro novo, junta-o à lista `CODE` (ou `FILES`, para letras e ícones) em `sw.js`; sem isso a app não abre sem internet. Se for preciso logo ao abrir, junta-o também aos `modulepreload` do `index.html`. Se trocares o conteúdo de uma letra ou de um ícone, sobe o número de `FIXED` em `sw.js`.
 
 ## Testar localmente
 
@@ -53,11 +55,20 @@ e abre `http://localhost:8000`.
 
 ## Estrutura
 
-- `js/data.js`: exercícios, programa (dias A, B, C e D), fases e marcos do muscle-up, texto do guia.
+- `js/data.js`: exercícios, programa (dias do Supera e do Estádio), fases e marcos do muscle-up, texto do guia, versão.
 - `js/engine.js`: 1RM estimado (tabela de RPE), progressão automática, deload, objetivos, previsão, peso corporal.
-- `js/store.js`: dados locais, junção entre dispositivos e sincronização com o gist.
-- `js/view-*.js`: ecrãs. `js/ui.js`: componentes partilhados e temporizador.
+- `js/store.js`: os dados em memória, junção entre dispositivos e sincronização com o GitHub. `js/db.js`: a base de dados do browser (IndexedDB).
+- `js/view-*.js`: ecrãs. `js/protein.js` e `js/meals.js`: alimentos e refeições. `js/story.js`: imagem do dia. `js/charts.js` e `js/plates.js`: gráficos e barra com discos.
+- `js/ui.js`: componentes partilhados e temporizador. `js/main.js`: arranque, navegação e atualizações.
 - `sw.js`: cache para funcionar sem internet.
+
+## Regras do código
+
+- **Um registo nunca se altera no sítio.** Faz-se uma cópia, muda-se a cópia e grava-se com `put()`. É o `put()` que grava no dispositivo, marca a alteração para a sincronização e faz subir `rev`, que diz às contas guardadas que têm de ser refeitas.
+- **O que sai de `cached` e `cachedAll` (em `engine.js`) lê-se, mas não se altera.** Antes de um `sort` ou `push`, faz uma cópia (`[...lista]`). `cached` serve para contas que só dependem dos treinos, do plano e do peso; se a conta olhar para hábitos, stock, compras ou lembretes, usa `cachedAll`. Uma função que use `planToday()` não se guarda, a não ser que o dia faça parte da chave.
+- **Onde estão os dados no dispositivo:** na IndexedDB `forja` (`resumo`, com tudo, e `diario`, com o que mudou desde o último resumo). No `localStorage` ficam as coisas do dispositivo (`forja.local.v1`: treino em curso, sincronização) e uma cópia de segurança dos dados (`forja.state.v1`), refeita ao sair da app enquanto for pequena.
+- **Para testar com dados:** num perfil novo do browser, grava o JSON em `localStorage['forja.state.v1']` e recarrega. Num perfil que já tenha dados, junta-se aos que lá estão em vez de os substituir.
+- **Ao corrigir `forja-dados.json` à mão**, põe um `updatedAt` atual (em milissegundos) no registo que mudares.
 
 ## Dados enviados pelo Claude
 
@@ -67,7 +78,7 @@ Como o repositório é público, este ficheiro também é. Não tem moradas, nú
 
 ## Plano e histórico
 
-- Semana base com 4 treinos obrigatórios (Supera à segunda e quarta, Estádio à terça e quinta). O sábado é obrigatório se faltou algum, senão é opcional. Muda-se em Mais → Definições.
+- Semana base com 4 treinos (Supera à segunda e quarta, Estádio à terça e quinta). Se faltar algum, repõe-se na sexta (só no Supera, à hora de almoço), no sábado ou no domingo; senão esses dias são opcionais. Muda-se em Mais → Definições.
 - Trocas automáticas entre dias do Supera e do Estádio, mantendo quantos treinos há em cada sítio: para não treinar no mesmo sítio dois dias seguidos (por exemplo, Supera no domingo e na segunda), para fugir à chuva no Estádio entre as 17h e as 21h (previsão da Open-Meteo, vista no máximo de 3 em 3 horas) e para não marcar o Supera num dia em que está fechado. O ecrã Hoje explica a troca e deixa escolher o sítio à mão.
 - Treinos falhados ficam registados com o motivo. A rotação retoma onde ficou.
 - A app guarda o máximo de histórico: contexto de cada treino (o que foi sugerido, reposição ou extra, peso corporal, 1RM estimado), o que foi receitado, as séries por fazer, o esforço, a energia, as dores, as condições no parque, todas as pesagens do dia, as versões do plano e as versões anteriores de treinos editados ou apagados. Tudo vai no backup JSON e na sincronização.

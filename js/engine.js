@@ -2,12 +2,50 @@
 import { BENCH_TARGET, BENCH_NEXT_TOP, BENCH_NEXT_VOLUME, PAUSED_EX, ESTADIO_ONE_OFF,
   EX, DAYS, MU_STAGES, MILESTONES, BAND_LEVELS, PLACE_DAYS, CORE_DAYS, EXTRA_DAYS, PLACES, STOCK_KINDS, PURCHASE_CATEGORIES, MISS_REASONS, APP_VERSION,
 } from './data.js';
-import { state, list, get, local, persistLocal } from './store.js';
+import { state, rev, trainRev, list, get, local, persistLocal } from './store.js';
 import {
-  uid, now, todayISO, addDays, daysBetween, weekStart, isoToMs, roundTo, clamp, mean, linreg, fmtNum, fmt1, fmtSigned, fmtDate, DAY_MS,
+  uid, now, todayISO, addDays, daysBetween, weekStart, weekday, isoToMs, roundTo, clamp, mean, linreg, fmtNum, fmt1, fmtSigned, fmtDate, DAY_MS,
 } from './util.js';
 
 export const S = () => state.settings;
+
+// ---------- Contas guardadas ----------
+// Quase tudo o que aqui se calcula depende só dos dados, do dia de hoje e da previsão do tempo. Enquanto nada disso muda,
+// a resposta é a mesma: guarda-se, em vez de percorrer os treinos todos a cada pergunta (o ecrã Hoje faz centenas).
+//   cached: para o que depende dos treinos, do plano e do peso. Não pode olhar para habits, stock, compras nem lembretes.
+//   cachedAll: para o que depende de qualquer dado.
+// O que sai daqui é partilhado por quem pergunta: lê-se, mas não se altera (antes de um sort ou push, faz-se uma cópia).
+// Atenção: uma função que use planToday() não se pode guardar assim, porque a resposta muda com o treino que se está a montar.
+function memory(version) {
+  const saved = new Map();
+  let v = -1;
+  let day = '';
+  let rain;
+  return (key, fn) => {
+    const v0 = version();
+    const day0 = todayISO();
+    const rain0 = forecastNow();
+    if (v0 !== v || day0 !== day || rain0 !== rain) {
+      saved.clear();
+      v = v0;
+      day = day0;
+      rain = rain0;
+    }
+    if (saved.has(key)) return saved.get(key);
+    const out = fn();
+    // Se algo mudou durante a conta (por exemplo, passou a meia-noite), a resposta serve mas não se guarda
+    if (v0 === v && day0 === day && rain0 === rain) saved.set(key, out);
+    return out;
+  };
+}
+export const cached = memory(() => trainRev);
+export const cachedAll = memory(() => rev);
+
+const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0); // para datas AAAA-MM-DD, muito mais rápido do que localeCompare
+function pushTo(map, key, x) {
+  const l = map.get(key);
+  if (l) l.push(x); else map.set(key, [x]);
+}
 
 // ---------- 1RM estimado (tabela RPE) ----------
 // Percentagem do 1RM em função de reps + reps na reserva (passos de 0,5)
@@ -75,14 +113,40 @@ export function restFor(exId) {
 }
 
 // ---------- Sessões ----------
+// Os treinos, do mais recente para o mais antigo, e arrumados por data e por exercício. Uma só passagem por todos serve
+// para as perguntas todas. Em byEx, sets são só as séries a sério feitas (workSets).
+function index() {
+  return cached('index', () => {
+    const all = list('sessions')
+      .filter((s) => s.finishedAt)
+      .sort((a, b) => byText(b.date, a.date) || (b.startedAt || 0) - (a.startedAt || 0));
+    const byDate = new Map();
+    const byEx = new Map();
+    for (const session of all) {
+      pushTo(byDate, session.date, session);
+      for (const entry of session.exercises) pushTo(byEx, entry.ex, { session, entry, sets: workSets(entry) });
+    }
+    return { all, byDate, byEx };
+  });
+}
+
 export function sessions() {
-  return list('sessions')
-    .filter((s) => s.finishedAt)
-    .sort((a, b) => b.date.localeCompare(a.date) || (b.startedAt || 0) - (a.startedAt || 0));
+  return index().all;
+}
+
+const NONE = [];
+const sessionsOn = (iso) => index().byDate.get(iso) || NONE;
+const entriesOf = (exId) => index().byEx.get(exId) || NONE;
+
+// Treinos entre dois dias (inclusive), do mais recente para o mais antigo
+function sessionsBetween(from, to) {
+  const out = [];
+  for (let d = to; d >= from; d = addDays(d, -1)) out.push(...sessionsOn(d));
+  return out;
 }
 
 export function bodyweightEntries() {
-  return list('bodyweight').sort((a, b) => a.date.localeCompare(b.date));
+  return cached('bodyweight', () => list('bodyweight').sort((a, b) => byText(a.date, b.date)));
 }
 
 // Registo de pesagem: guarda também as pesagens anteriores desse dia (readings)
@@ -94,11 +158,16 @@ export function bodyweightRecord(date, kg, ctx = '') {
 }
 
 export function bodyweightAt(iso) {
-  const e = bodyweightEntries().filter((b) => b.date <= iso);
-  if (e.length) return e[e.length - 1].kg;
   const all = bodyweightEntries();
-  if (all.length) return all[0].kg;
-  return S().baseline.bw || 64;
+  if (!all.length) return S().baseline.bw || 64;
+  // A última pesagem até esse dia (procura ao meio, porque estão por ordem); antes da primeira, vale a primeira
+  let lo = 0;
+  let hi = all.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (all[mid].date <= iso) lo = mid + 1; else hi = mid;
+  }
+  return all[Math.max(0, lo - 1)].kg;
 }
 
 export function latestBodyweight() {
@@ -124,13 +193,17 @@ export function setE1rm(exId, set, iso) {
 
 // Melhor desempenho por sessão para um exercício (ordem cronológica)
 export function exerciseHistory(exId) {
+  return cached(`hist ${exId}`, () => buildHistory(exId));
+}
+
+function buildHistory(exId) {
   const out = [];
-  for (const s of sessions().slice().reverse()) {
-    const entries = s.exercises.filter((e) => e.ex === exId && !e.otherMachine);
-    if (!entries.length) continue;
+  const perSession = new Map(); // treino → séries deste exercício (o mesmo exercício pode aparecer duas vezes)
+  for (const { session, entry, sets } of entriesOf(exId)) if (!entry.otherMachine) pushTo(perSession, session, sets);
+  for (const [s, groups] of [...perSession].reverse()) {
     let best = null; let bestSet = null; let maxReps = 0; let maxRepsSet = null; let volume = 0; let sets = 0; let maxW = null;
-    for (const e of entries) {
-      for (const set of workSets(e)) {
+    for (const g of groups) {
+      for (const set of g) {
         sets++;
         const v = setE1rm(exId, set, s.date);
         if (v !== null && (best === null || v > best)) { best = v; bestSet = set; }
@@ -147,6 +220,10 @@ export function exerciseHistory(exId) {
 }
 
 export function benchHistory() {
+  return cached('benchHistory', buildBenchHistory);
+}
+
+function buildBenchHistory() {
   const b = S().baseline;
   const pts = [];
   if (b && b.bench && b.bench.w) {
@@ -156,12 +233,16 @@ export function benchHistory() {
     });
   }
   for (const h of exerciseHistory('bench')) if (h.e1rm) pts.push(h);
-  return pts.sort((a, b) => a.date.localeCompare(b.date));
+  return pts.sort((a, b) => byText(a.date, b.date));
 }
 
 // 1RM atual: o melhor das últimas 5 sessões de supino (séries sem RPE contam como falha,
 // por isso subestimam; daí usar o máximo e não a média). Pausa longa → desconto de 5%.
 export function currentBenchE1RM() {
+  return cached('e1rm', calcBenchE1RM);
+}
+
+function calcBenchE1RM() {
   const pts = benchHistory().filter((p) => !p.deload);
   if (!pts.length) return 84;
   const recent = pts.slice(-5);
@@ -189,7 +270,7 @@ export function dayOrder(place = 'supera') {
 export function nextDay(place = 'supera', iso = todayISO()) {
   const core = CORE_DAYS[place] || dayOrder(place);
   const ws = weekStart(iso);
-  const week = sessions().filter((s) => s.date >= ws && s.date <= addDays(ws, 6));
+  const week = sessionsBetween(ws, addDays(ws, 6));
   const extra = dayOrder(place).filter((d) => EXTRA_DAYS.includes(d) && !DAYS[d].manual);
   if (extra.length && core.every((d) => week.some((s) => s.day === d))) {
     const doneExtra = extra.filter((d) => week.some((s) => s.day === d));
@@ -237,15 +318,14 @@ export function isExtraDay(day) {
 // (ou a mais antiga), para o histórico não mudar quando mudas o plano.
 export function weekPlanOn(iso = todayISO()) {
   if (iso >= todayISO()) return S().weekPlan || {};
-  const snaps = list('settingsHistory').filter((r) => r.settings && r.settings.weekPlan).sort((a, b) => a.date.localeCompare(b.date));
+  const snaps = cached('planSnaps', () => list('settingsHistory').filter((r) => r.settings && r.settings.weekPlan).sort((a, b) => byText(a.date, b.date)));
   if (!snaps.length) return S().weekPlan || {};
-  const before = snaps.filter((r) => r.date <= iso);
-  return (before.length ? before[before.length - 1] : snaps[0]).settings.weekPlan;
+  return (snaps.findLast((r) => r.date <= iso) || snaps[0]).settings.weekPlan;
 }
 
 // O que o plano semanal diz para esse dia, sem trocas
 export function basePlanFor(iso = todayISO()) {
-  const dow = new Date(isoToMs(iso)).getDay();
+  const dow = weekday(iso);
   const plan = weekPlanOn(iso);
   const p = plan[dow] || plan[String(dow)] || 'descanso';
   // 'repor' (antiga reposição opcional) conta como dia de reposição normal: a semana tem 4 treinos
@@ -256,6 +336,10 @@ export function basePlanFor(iso = todayISO()) {
 // Onde treinar nesse dia: o plano semanal, com as trocas entre Supera e Estádio (ver weekSchedule).
 // Nos dias que já passaram, um dia de treino conta como o sítio onde treinaste de facto.
 export function planFor(iso = todayISO()) {
+  return cached(`plan ${iso}`, () => calcPlan(iso));
+}
+
+function calcPlan(iso) {
   const base = basePlanFor(iso);
   if (base !== 'supera' && base !== 'estadio') return base;
   // Dia falhado: o sítio que o plano tinha quando o marcaste (pode ter sido trocado)
@@ -270,10 +354,14 @@ export function planFor(iso = todayISO()) {
 const RAIN_HOURS = [17, 21];
 const ESTADIO_GEO = { lat: 38.753, lon: -9.163 };
 
-export function rainOn(iso) {
+// A previsão que está em vigor: null se não há ou se já tem mais de 36 horas
+function forecastNow() {
   const w = local.weather;
-  if (!w || !w.days || Date.now() - (w.at || 0) > 36 * 3600e3) return null;
-  return w.days[iso] || null;
+  return !w || !w.days || Date.now() - (w.at || 0) > 36 * 3600e3 ? null : w;
+}
+
+export function rainOn(iso) {
+  return forecastNow()?.days[iso] || null;
 }
 
 // Chuva provável à hora do treino: probabilidade de 60% ou mais, ou pelo menos 1 mm previsto
@@ -315,7 +403,7 @@ const placeOfSession = (s) => (DAYS[s.day] && DAYS[s.day].place) || null;
 
 // Sítio do último treino desse dia (Supera ou Estádio), ou null
 export function placeTrainedOn(iso) {
-  const s = sessions().find((x) => x.date === iso);
+  const [s] = sessionsOn(iso);
   return s ? placeOfSession(s) : null;
 }
 
@@ -326,17 +414,20 @@ export function placeTrainedOn(iso) {
 //  - não marcar o Supera num dia em que está fechado.
 // Escolhe a combinação com menos problemas; com empate, fica o plano normal.
 export function weekSchedule(ws) {
+  return cached(`week ${ws}`, () => calcSchedule(ws));
+}
+
+function calcSchedule(ws) {
   const today = todayISO();
   const days = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
   const train = (p) => p === 'supera' || p === 'estadio';
-  const all = sessions();
   const planned = { supera: 0, estadio: 0 };
   const done = { supera: 0, estadio: 0 };
   const slots = [];
   for (const d of days) {
     const b = basePlanFor(d);
     if (train(b)) planned[b]++;
-    const daySessions = all.filter((s) => s.date === d);
+    const daySessions = sessionsOn(d);
     for (const s of daySessions) {
       const pl = placeOfSession(s);
       if (pl) done[pl]++;
@@ -350,6 +441,12 @@ export function weekSchedule(ws) {
   const need = { supera: Math.max(0, planned.supera - done.supera), estadio: Math.max(0, planned.estadio - done.estadio) };
   const other = (p) => (p === 'supera' ? 'estadio' : 'supera');
   const n = slots.length;
+  // O que não muda de combinação para combinação calcula-se antes
+  const facts = slots.map(({ date }, i) => {
+    const prevDay = addDays(date, -1);
+    const closed = (p) => { const h = placeHours(p, date); return !!h && !h.open; };
+    return { prevSlot: i > 0 && slots[i - 1].date === prevDay, prevPlace: placeTrainedOn(prevDay), rain: rainOn(date), closed: { supera: closed('supera'), estadio: closed('estadio') } };
+  });
   let best = null;
   for (let mask = 0; mask < 1 << n; mask++) {
     const a = slots.map((sl, i) => (mask & (1 << i) ? other(sl.base) : sl.base));
@@ -357,18 +454,13 @@ export function weekSchedule(ws) {
     a.forEach((p) => cnt[p]++);
     let score = 100 * (Math.max(0, need.supera - cnt.supera) + Math.max(0, need.estadio - cnt.estadio));
     a.forEach((p, i) => {
-      const d = slots[i].date;
-      const prevDay = addDays(d, -1);
-      const prevSlot = i > 0 && slots[i - 1].date === prevDay ? a[i - 1] : null;
-      const prev = prevSlot || placeTrainedOn(prevDay);
-      if (prev === p) score += 10;
+      const { prevSlot, prevPlace, rain: r, closed } = facts[i];
+      if ((prevSlot ? a[i - 1] : prevPlace) === p) score += 10;
       if (p === 'estadio') {
-        const r = rainOn(d);
         if (r && (r.p >= 60 || r.mm >= 1)) score += 15;
         else if (r && r.p >= 40) score += 4;
       }
-      const h = placeHours(p, d);
-      if (h && !h.open) score += 50;
+      if (closed[p]) score += 50;
       if (p !== slots[i].base) score += 1;
     });
     if (!best || score < best.score) best = { score, a };
@@ -412,7 +504,8 @@ export function weekTarget(iso = todayISO()) {
 // Primeiro dia que conta para faltas (dia em que configuraste a app)
 export function trackingStart() {
   const b = S().baseline || {};
-  const first = sessions().length ? sessions()[sessions().length - 1].date : null;
+  const all = sessions();
+  const first = all.length ? all[all.length - 1].date : null;
   return [b.date, first].filter(Boolean).sort()[0] || todayISO();
 }
 
@@ -428,13 +521,17 @@ export function reasonLabel(v) {
 // Estado de uma semana (segunda a domingo).
 // done conta treinos registados e dias marcados como "treinei mas não registei".
 export function weekStatus(iso = todayISO()) {
+  return cached(`status ${iso}`, () => calcStatus(iso));
+}
+
+function calcStatus(iso) {
   const ws = weekStart(iso);
   const we = addDays(ws, 6);
   const today = todayISO();
   const plan = weekPlanOn(iso);
   const planned = planCounts(plan);
   const target = planned.supera + planned.estadio;
-  const ss = sessions().filter((s) => s.date >= ws && s.date <= we);
+  const ss = sessionsBetween(ws, we);
   const byPlace = { supera: 0, estadio: 0 };
   for (const s of ss) {
     const pl = DAYS[s.day] && DAYS[s.day].place;
@@ -445,7 +542,7 @@ export function weekStatus(iso = todayISO()) {
   for (let i = 0; i < 7; i++) {
     const d = addDays(ws, i);
     const p = planFor(d);
-    const daySessions = ss.filter((s) => s.date === d);
+    const daySessions = sessionsOn(d);
     const note = dayNote(d);
     let status;
     if (daySessions.length) status = p === 'supera' || p === 'estadio' ? 'feito' : 'extra';
@@ -488,11 +585,10 @@ export function suggestPlace(iso = todayISO()) {
 export function missedDays(iso = todayISO()) {
   const from = [addDays(iso, -13), trackingStart()].sort()[1];
   const out = [];
-  const trained = new Set(sessions().map((s) => s.date));
   for (let d = addDays(iso, -1); d >= from; d = addDays(d, -1)) {
     const p = planFor(d);
     if (p !== 'supera' && p !== 'estadio') continue;
-    if (trained.has(d) || dayNote(d)) continue;
+    if (sessionsOn(d).length || dayNote(d)) continue;
     out.push({ date: d, plan: p });
   }
   return out;
@@ -562,19 +658,24 @@ function easter(y) {
   return `${y}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
+const FIXED_HOLIDAYS = {
+  '01-01': 'Ano Novo', '04-25': 'Dia da Liberdade', '05-01': 'Dia do Trabalhador', '06-10': 'Dia de Portugal',
+  '08-15': 'Assunção de Nossa Senhora', '10-05': 'Implantação da República', '11-01': 'Dia de Todos os Santos',
+  '12-01': 'Restauração da Independência', '12-08': 'Imaculada Conceição', '12-25': 'Natal',
+};
+const movingHolidays = new Map(); // ano → feriados que dependem da Páscoa
+
 export function holidayName(iso) {
-  const y = Number(iso.slice(0, 4));
-  const fixed = {
-    '01-01': 'Ano Novo', '04-25': 'Dia da Liberdade', '05-01': 'Dia do Trabalhador', '06-10': 'Dia de Portugal',
-    '08-15': 'Assunção de Nossa Senhora', '10-05': 'Implantação da República', '11-01': 'Dia de Todos os Santos',
-    '12-01': 'Restauração da Independência', '12-08': 'Imaculada Conceição', '12-25': 'Natal',
-  };
-  if (fixed[iso.slice(5)]) return fixed[iso.slice(5)];
-  const e = easter(y);
-  if (iso === addDays(e, -2)) return 'Sexta-feira Santa';
-  if (iso === e) return 'Páscoa';
-  if (iso === addDays(e, 60)) return 'Corpo de Deus';
-  return null;
+  const fixed = FIXED_HOLIDAYS[iso.slice(5)];
+  if (fixed) return fixed;
+  const y = iso.slice(0, 4);
+  let m = movingHolidays.get(y);
+  if (!m) {
+    const e = easter(Number(y));
+    m = { [addDays(e, -2)]: 'Sexta-feira Santa', [e]: 'Páscoa', [addDays(e, 60)]: 'Corpo de Deus' };
+    movingHolidays.set(y, m);
+  }
+  return m[iso] || null;
 }
 
 export function placeHours(place, iso = todayISO()) {
@@ -582,7 +683,7 @@ export function placeHours(place, iso = todayISO()) {
   if (!p) return null;
   if (p.always) return { open: true, always: true };
   const holiday = holidayName(iso);
-  const dow = holiday && p.holidaysAsSunday ? 0 : new Date(isoToMs(iso)).getDay();
+  const dow = holiday && p.holidaysAsSunday ? 0 : weekday(iso);
   const h = p.hours[dow];
   return h ? { open: true, from: h[0], to: h[1], holiday } : { open: false, holiday };
 }
@@ -598,23 +699,22 @@ export function slotEx(slot) {
 }
 
 // Última entrada para um slot+exercício (ignora sessões de deload se pedido)
-function lastEntries(slotId, exId, { noDeload = true } = {}) {
-  const out = [];
-  for (const s of sessions()) {
-    if (noDeload && s.deload) continue;
-    // otherMachine: feito noutro ginásio ou noutra máquina, com pesos que não se comparam; não conta para a progressão
-    const e = s.exercises.find((x) => x.slotId === slotId && x.ex === exId && !x.otherMachine && workSets(x).length);
-    if (e) out.push({ session: s, entry: e });
-  }
-  return out;
+function lastEntries(slotId, exId) {
+  return cached(`last ${slotId} ${exId}`, () => {
+    const out = [];
+    for (const { session, entry, sets } of entriesOf(exId)) {
+      // otherMachine: feito noutro ginásio ou noutra máquina, com pesos que não se comparam; não conta para a progressão
+      if (session.deload || entry.slotId !== slotId || entry.otherMachine || !sets.length) continue;
+      if (out.length && out[out.length - 1].session === session) continue; // só o primeiro de cada treino
+      out.push({ session, entry });
+    }
+    return out;
+  });
 }
 
 export function lastForExercise(exId) {
-  for (const s of sessions()) {
-    const e = s.exercises.find((x) => x.ex === exId && !x.otherMachine && workSets(x).length);
-    if (e) return { session: s, entry: e };
-  }
-  return null;
+  const hit = entriesOf(exId).find(({ entry, sets }) => !entry.otherMachine && sets.length);
+  return hit ? { session: hit.session, entry: hit.entry } : null;
 }
 
 function modeWeight(sets) {
@@ -638,25 +738,28 @@ export function bandList() {
 }
 
 export function milestoneMap() {
+  return cached('milestones', calcMilestones);
+}
+
+function calcMilestones() {
   const out = {};
-  const ss = sessions().slice().reverse();
   for (const m of MILESTONES) {
     let achieved = false; let date = null; let how = null;
     if (m.baseline && m.id === 'pull10' && (S().baseline.pullups || 0) >= m.reps) {
       achieved = true; date = S().baseline.date; how = 'ponto de partida';
     }
     if (!achieved) {
-      outer: for (const s of ss) {
-        for (const e of s.exercises) {
-          if (!m.ex.includes(e.ex)) continue;
-          for (const set of workSets(e)) {
-            // Séries com banda não contam para os marcos (excepto nos exercícios que são com banda)
-            if (set.band && EX[e.ex] && EX[e.ex].kind !== 'band') continue;
-            // Marcos que exigem controlo (ex.: negatives): séries à falha não contam
-            if (m.maxRpe && (set.rpe || 0) > m.maxRpe) continue;
-            if (set.reps >= m.reps) { achieved = true; date = s.date; how = 'registo'; break outer; }
-          }
-        }
+      const counts = (ex) => (set) => {
+        // Séries com banda não contam para os marcos (excepto nos exercícios que são com banda)
+        if (set.band && EX[ex] && EX[ex].kind !== 'band') return false;
+        // Marcos que exigem controlo (ex.: negatives): séries à falha não contam
+        if (m.maxRpe && (set.rpe || 0) > m.maxRpe) return false;
+        return set.reps >= m.reps;
+      };
+      // A primeira vez que aconteceu, em qualquer dos exercícios do marco
+      for (const ex of m.ex) {
+        const first = entriesOf(ex).findLast(({ sets }) => sets.some(counts(ex)));
+        if (first && (!achieved || first.session.date < date)) { achieved = true; date = first.session.date; how = 'registo'; }
       }
     }
     const manual = get('milestones', m.id);
@@ -689,13 +792,17 @@ export function isDeloadWeek(iso = todayISO()) {
 }
 
 function weeklyBenchMax() {
+  return cached('weeklyMax', calcWeeklyMax);
+}
+
+function calcWeeklyMax() {
   const map = new Map();
   for (const p of benchHistory()) {
     if (p.baseline || p.deload) continue;
     const wk = weekStart(p.date);
     map.set(wk, Math.max(map.get(wk) || 0, p.e1rm));
   }
-  return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  return [...map.entries()].sort((a, b) => byText(a[0], b[0]));
 }
 
 export function deloadSuggestion() {
@@ -711,7 +818,7 @@ export function deloadSuggestion() {
   // (por faltas, férias ou doença) já serve de descanso e recomeça a contagem.
   let weeksTrained = 0;
   for (let wk = from; wk <= thisWeek; wk = addDays(wk, 7)) {
-    const n = sessions().filter((s) => s.date >= wk && s.date <= addDays(wk, 6)).length;
+    const n = sessionsBetween(wk, addDays(wk, 6)).length;
     if (wk < thisWeek && n <= 1) weeksTrained = 0;
     else weeksTrained++;
   }
@@ -806,7 +913,7 @@ function buildTopBackoff(slot, exId, deload) {
     }
   }
   const back = backoffWeight(slot, exId, null);
-  const prevTop = sessions().filter((s) => !s.deload && s.exercises.some((e) => e.slotId === slot.id && workSets(e).some((x) => x.kind === 'top'))).length;
+  const prevTop = cached(`tops ${slot.id}`, () => sessions().filter((s) => !s.deload && s.exercises.some((e) => e.slotId === slot.id && workSets(e).some((x) => x.kind === 'top'))).length);
   if (!deload && prevTop % 4 === 0) note += ' Filma a série principal de lado para rever a técnica.';
   let sets;
   if (deload) {
@@ -827,7 +934,7 @@ function buildTopBackoff(slot, exId, deload) {
 export function benchNextTopDue(slot, iso = planToday()) {
   const o = BENCH_NEXT_TOP;
   if (!o || slot.id !== o.slot || iso < o.from || iso > o.until) return false;
-  return !sessions().some((s) => s.date >= o.from && s.exercises.some((e) => e.slotId === o.slot && workSets(e).some((x) => x.kind === 'top')));
+  return !cached('nextTopDone', () => sessions().some((s) => s.date >= o.from && s.exercises.some((e) => e.slotId === o.slot && workSets(e).some((x) => x.kind === 'top'))));
 }
 
 function buildBenchNextTop(slot, exId, o) {
@@ -867,13 +974,13 @@ export function benchTargetDue(slot) {
 
 export function benchTargetDone() {
   const bt = BENCH_TARGET;
-  return !!bt && sessions().some((x) => x.exercises.some((e) => e.ex === 'bench' && workSets(e).some((s) => (s.w || 0) >= bt.w - 0.01 && (s.reps || 0) >= bt.reps)));
+  return !!bt && cached('targetDone', () => entriesOf('bench').some(({ sets }) => sets.some((s) => (s.w || 0) >= bt.w - 0.01 && (s.reps || 0) >= bt.reps)));
 }
 
 // Supino pesado ontem (por exemplo, um teste ao domingo): o Supera A de hoje fica leve
 function heavyBenchYesterday() {
   const y = addDays(planToday(), -1);
-  return sessions().some((x) => x.date === y && x.exercises.some((e) => e.ex === 'bench' && workSets(e).some((s) => (s.rpe || 0) >= 8)));
+  return sessionsOn(y).some((x) => x.exercises.some((e) => e.ex === 'bench' && workSets(e).some((s) => (s.rpe || 0) >= 8)));
 }
 
 // Teste de supino: séries de 3 a subir de peso, decididas pelo RPE, até RPE 9
@@ -1003,7 +1110,7 @@ function buildDouble(slot, exId, deload) {
   }
   // Objetivo pedido pelo Pedro para o próximo treino deste slot (ex.: 72,5 kg × 8 no Supera B)
   const ov = BENCH_NEXT_VOLUME && BENCH_NEXT_VOLUME.slot === slot.id && planToday() >= BENCH_NEXT_VOLUME.from && planToday() <= BENCH_NEXT_VOLUME.until
-    && !sessions().some((s) => s.date >= BENCH_NEXT_VOLUME.from && s.exercises.some((e) => e.slotId === slot.id && workSets(e).length));
+    && !cached('nextVolumeDone', () => sessions().some((s) => s.date >= BENCH_NEXT_VOLUME.from && s.exercises.some((e) => e.slotId === slot.id && workSets(e).length)));
   if (ov && !deload) {
     w = BENCH_NEXT_VOLUME.w;
     reps = Array(slot.sets).fill(BENCH_NEXT_VOLUME.reps);
@@ -1111,14 +1218,9 @@ function buildHold(slot) {
   let note = slot.note || 'Braços esticados e ombros para baixo, afastados das orelhas: é a posição de partida das pull-ups. Regista os segundos que aguentaste.';
   if (slot.progress) {
     // Última vez que fizeste este exercício, em qualquer treino (o E1 e o E2 partilham a progressão)
-    const exId = slotEx(slot);
-    let last = null;
-    for (const ss of sessions()) {
-      const e = ss.exercises.find((x) => x.ex === exId && workSets(x).length);
-      if (e) { last = { session: ss, entry: e }; break; }
-    }
+    const last = entriesOf(slotEx(slot)).find(({ sets }) => sets.length);
     if (last) {
-      const ws = workSets(last.entry);
+      const ws = last.sets;
       const prevT = Number((ws[0] || {}).tReps) || sec;
       const allOk = ws.length >= (slot.sets || 1) && ws.every((x) => (x.reps || 0) >= prevT);
       sec = allOk ? Math.min(slot.progress.max, prevT + slot.progress.step) : prevT;
@@ -1197,9 +1299,8 @@ const CARRY_MAX = 2;
 export function carryOverCandidates(place, todayExIds = []) {
   const today = planToday();
   const from = addDays(today, -CARRY_DAYS);
-  const past = sessions().filter((s) => s.date >= from && s.date < today && DAYS[s.day] && DAYS[s.day].place === place)
-    .sort((a, b) => (b.date + (b.startedAt || 0)).localeCompare(a.date + (a.startedAt || 0)));
-  const doneAfter = (ex, date) => sessions().some((s) => s.date > date && s.exercises.some((e) => e.ex === ex && e.sets.some((x) => x.done && x.kind !== 'warm')));
+  const past = sessionsBetween(from, addDays(today, -1)).filter((s) => DAYS[s.day] && DAYS[s.day].place === place);
+  const doneAfter = (ex, date) => entriesOf(ex).some(({ session, entry }) => session.date > date && entry.sets.some((x) => x.done && x.kind !== 'warm'));
   const out = [];
   const seen = new Set(todayExIds);
   for (const s of past) {
@@ -1295,7 +1396,7 @@ export function estimateMinutes(session) {
 // ---------- Recordes ----------
 export function sessionPRs(session) {
   const prs = [];
-  const prior = sessions().filter((s) => s.id !== session.id && (s.date < session.date || (s.date === session.date && (s.startedAt || 0) < (session.startedAt || 0))));
+  const before = (s) => s.id !== session.id && (s.date < session.date || (s.date === session.date && (s.startedAt || 0) < (session.startedAt || 0)));
   const exIds = [...new Set(session.exercises.map((e) => e.ex))];
   for (const exId of exIds) {
     const info = exInfo(exId);
@@ -1303,7 +1404,7 @@ export function sessionPRs(session) {
     const sets = session.exercises.filter((e) => e.ex === exId).flatMap(workSets);
     if (!sets.length) continue;
     const priorSets = [];
-    for (const s of prior) for (const e of s.exercises) if (e.ex === exId) for (const set of workSets(e)) priorSets.push({ ...set, date: s.date });
+    for (const { session: s, sets: ss } of entriesOf(exId)) if (before(s)) for (const set of ss) priorSets.push({ ...set, date: s.date });
     if (exId === 'bench') {
       const b = S().baseline.bench;
       priorSets.push({ w: b.w, reps: b.reps, rpe: b.rpe, date: S().baseline.date || session.date });
@@ -1347,11 +1448,15 @@ export const TARGET_80x6 = e1rm(80, 6, 10);
 
 export function allSets(exId) {
   const out = [];
-  for (const s of sessions()) for (const e of s.exercises) if (e.ex === exId) for (const set of workSets(e)) out.push({ ...set, date: s.date });
+  for (const { session, sets } of entriesOf(exId)) for (const set of sets) out.push({ ...set, date: session.date });
   return out;
 }
 
 export function goals() {
+  return cached('goals', calcGoals);
+}
+
+function calcGoals() {
   const hist = benchHistory();
   const E = currentBenchE1RM();
   const base = hist.length ? hist[0].e1rm : E;
@@ -1415,7 +1520,12 @@ function avgBetween(entries, fromIso, toIso) {
 
 export function bwMovingAvg() {
   const e = bodyweightEntries();
-  return e.map((x) => ({ date: x.date, kg: x.kg, avg: avgBetween(e, addDays(x.date, -6), x.date) }));
+  let i0 = 0; // primeira pesagem dentro dos 7 dias
+  return e.map((x, i) => {
+    const from = addDays(x.date, -6);
+    while (e[i0].date < from) i0++;
+    return { date: x.date, kg: x.kg, avg: mean(e.slice(i0, i + 1).map((p) => p.kg)) };
+  });
 }
 
 export function bwStats() {
@@ -1462,18 +1572,22 @@ export function executionFor(entry, date) {
   return { ...rest, noteId: id };
 }
 
+// Lembretes por esconder, do mais antigo para o mais recente
+const openReminders = () => cachedAll('reminders', () => list('reminders').filter((r) => !r.dismissedAt).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)));
+
 // Lembretes ativos para um exercício (por exemplo, dicas tiradas de um vídeo)
 export function remindersFor(exId, iso = todayISO()) {
-  return list('reminders')
-    .filter((r) => !r.dismissedAt && (r.ex || []).includes(exId) && (!r.from || iso >= r.from) && (!r.until || iso <= r.until))
-    .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  return openReminders().filter((r) => (r.ex || []).includes(exId) && (!r.from || iso >= r.from) && (!r.until || iso <= r.until));
 }
 
 // Lembretes gerais (sem exercício): aparecem todos os dias no ecrã Hoje
 export function generalReminders(iso = todayISO()) {
-  return list('reminders')
-    .filter((r) => !r.dismissedAt && !(r.ex || []).length && (!r.from || iso >= r.from) && (!r.until || iso <= r.until))
-    .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  return openReminders().filter((r) => !(r.ex || []).length && (!r.from || iso >= r.from) && (!r.until || iso <= r.until));
+}
+
+// Falta copiar notas ou lembretes para este treino? (ver annotateSession)
+export function lacksNotes(session) {
+  return (session.exercises || []).some((e) => (!e.reminders && remindersFor(e.ex, session.date).length) || (!e.execution && executionFor(e, session.date)));
 }
 
 export function annotateSession(session) {
@@ -1492,7 +1606,7 @@ export function annotateSession(session) {
 export const SIDE_DELT_EX = ['lateral_raise', 'lateral_cable', 'lateral_machine'];
 
 export function shoulderEntries() {
-  return list('shoulders').sort((a, b) => a.date.localeCompare(b.date));
+  return list('shoulders').sort((a, b) => byText(a.date, b.date));
 }
 
 // Perímetro dos ombros, variação e relação ombros/cintura (com a medição de cintura mais próxima, até 10 dias)
@@ -1534,7 +1648,7 @@ export function sideDeltSets(weeks = 4, iso = todayISO()) {
 
 // ---------- Cintura ----------
 export function waistEntries() {
-  return list('waist').sort((a, b) => a.date.localeCompare(b.date));
+  return list('waist').sort((a, b) => byText(a.date, b.date));
 }
 
 function bwAround(iso) {
@@ -1616,6 +1730,10 @@ export function sleepWeek(iso = todayISO()) {
 }
 
 export function habitStreak(field) {
+  return cachedAll(`streak ${field}`, () => calcStreak(field));
+}
+
+function calcStreak(field) {
   let n = 0;
   let d = todayISO();
   if (!habitsFor(d)[field]) d = addDays(d, -1);
@@ -1627,18 +1745,11 @@ export function habitStreak(field) {
 }
 
 export function creatineStreak() {
-  let n = 0;
-  let d = todayISO();
-  if (!habitsFor(d).creatine) d = addDays(d, -1);
-  while (habitsFor(d).creatine) {
-    n++;
-    d = addDays(d, -1);
-  }
-  return n;
+  return habitStreak('creatine');
 }
 
 export function runs() {
-  return list('runs').sort((a, b) => b.date.localeCompare(a.date));
+  return cachedAll('runs', () => list('runs').sort((a, b) => byText(b.date, a.date)));
 }
 
 export function weekSummary(iso = todayISO()) {
@@ -1653,11 +1764,11 @@ export function weekSummary(iso = todayISO()) {
 // Estados do stock: encomendado → fechado (em casa) → uso → acabou
 export function stockItems() {
   const order = { uso: 0, fechado: 1, encomendado: 2, acabou: 3 };
-  return list('stock').sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || (a.name || '').localeCompare(b.name || ''));
+  return cachedAll('stock', () => list('stock').sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || (a.name || '').localeCompare(b.name || '')));
 }
 
 export function purchases() {
-  return list('purchases').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  return cachedAll('purchases', () => list('purchases').sort((a, b) => byText(b.date || '', a.date || '')));
 }
 
 export function stockLabel(kind) {
@@ -1677,8 +1788,8 @@ export function stockLeft(it, iso = todayISO()) {
   let used;
   if (it.kind === 'creatine') {
     // Para a creatina conta os dias marcados na app (desde a data de referência)
-    let n = 0;
-    for (const h of list('habits')) if (h.creatine && h.date >= from && h.date <= iso) n++;
+    const taken = cachedAll('creatineDays', () => list('habits').filter((h) => h.creatine).map((h) => h.date));
+    const n = taken.filter((d) => d >= from && d <= iso).length;
     const days = Math.max(0, daysBetween(from, iso));
     used = (n || days) * (Number(it.servingG) || 0);
   } else {

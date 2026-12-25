@@ -1,9 +1,9 @@
 // Treino em curso, edição de sessões passadas e detalhe de uma sessão
 import { EX, DAYS, BAND_LEVELS, PAIN_SPOTS, CONDITIONS } from './data.js';
 import * as E from './engine.js';
-import { local, persistLocal, put, get, remove, syncNow, list, fetchRepoBlob, setSettings } from './store.js';
+import { local, persistLocal, put, get, remove, syncNow, list, fetchRepoBlob, setSettings, whenSaved } from './store.js';
 import {
-  icons, navigate, rerender, toast, modal, confirmDialog, header, startRest, stopRest, unlockAudio, releaseWakeLock, requestWakeLock, applyPendingUpdate,
+  icons, navigate, rerender, toast, modal, confirmDialog, header, startRest, stopRest, unlockAudio, releaseWakeLock, requestWakeLock, applyPendingUpdate, remember, restore,
 } from './ui.js';
 import { barbellSVG, platesFor, plateText } from './plates.js';
 import { resetChosenDay } from './view-today.js';
@@ -124,7 +124,7 @@ function warmupCard(session) {
   if (!items.length) return '';
   const done = new Set((session.warmup && session.warmup.done) || []);
   const all = items.every((x) => done.has(x.id));
-  return `<details class="howto warmup" ${all ? '' : 'open'}>
+  return `<details class="howto warmup" data-keep="warmup" ${all ? '' : 'open'}>
     <summary>${all ? 'Aquecimento feito' : `Aquecimento, 5 a 8 min (${done.size} de ${items.length})`}</summary>
     <ul class="warmup-list">${items.map((x) => `<li><label class="field-check"><input type="checkbox" data-act="warmup" data-id="${x.id}" ${done.has(x.id) ? 'checked' : ''}> <span>${esc(x.text)}</span></label></li>`).join('')}</ul>
   </details>`;
@@ -133,7 +133,7 @@ function warmupCard(session) {
 function howToSets(session) {
   const open = E.sessions().length < 4;
   if (placeOf(session) === 'estadio') {
-    return `<details class="howto" ${open ? 'open' : ''}>
+    return `<details class="howto" data-keep="howto" ${open ? 'open' : ''}>
     <summary>Como fazer as séries</summary>
     <ul>
       <li><strong>Bloco de muscle-up primeiro, ainda fresco:</strong> aqui conta a qualidade, não o número. Cada rep limpa e rápida; quando uma rep sair mais lenta ou pior, a série acabou. Nunca até à falha. Descansa 2 a 3 minutos entre séries.</li>
@@ -148,7 +148,7 @@ function howToSets(session) {
     </ul>
   </details>`;
   }
-  return `<details class="howto" ${open ? 'open' : ''}>
+  return `<details class="howto" data-keep="howto" ${open ? 'open' : ''}>
     <summary>Como fazer as séries</summary>
     <ul>
       <li><strong>Esforço:</strong> cada série vai até RPE 8 a 9, ou seja, paras quando ainda conseguias mais 1 ou 2 reps. A primeira série também: não te poupes para as outras. No bench press segue o RPE escrito no exercício (série principal a RPE 8, as seguintes a RPE 7); os aquecimentos são leves.</li>
@@ -239,6 +239,7 @@ export function renderWorkout(root, { mode = 'active', id } = {}) {
   const title = E.dayTitle(session.day);
 
   const draw = () => {
+    const kept = remember(root);
     root.innerHTML = `
       <header class="vhead wk-head">
         ${mode === 'edit' ? `<a class="icon-btn back" href="#/sessao/${session.id}" aria-label="Voltar">${icons.back}</a>` : ''}
@@ -255,6 +256,7 @@ export function renderWorkout(root, { mode = 'active', id } = {}) {
       <button class="btn secondary block" data-act="add-ex">${icons.plus} Adicionar exercício</button>
       <label class="field notes-field"><span>Notas do treino</span><textarea data-notes class="input" rows="2" placeholder="Como te sentiste, dores, o que mudar">${esc(session.notes || '')}</textarea></label>
       <button class="btn primary block big" data-act="finish">${mode === 'edit' ? 'Guardar alterações' : 'Terminar treino'}</button>`;
+    restore(root, kept);
   };
   draw();
 
@@ -473,7 +475,7 @@ export function renderWorkout(root, { mode = 'active', id } = {}) {
         const last = ex !== 'custom' ? E.lastForExercise(ex) : null;
         const lw = last ? E.workSets(last.entry) : [];
         const sets = Array.from({ length: n }, (_, i) => ({ kind: 'work', w: lw[i] ? lw[i].w : lw[0] ? lw[0].w : null, reps: lw[i] ? lw[i].reps : null, rpe: null, done: false }));
-        session.exercises.push({ key: uid(), slotId: null, ex: ex === 'custom' ? 'custom' : ex, name: ex === 'custom' ? name : undefined, mode: 'free', target: '', note: last ? `Da última vez: ${lw.map((s) => `${s.w !== null && s.w !== undefined ? fmtNum(s.w) + '×' : ''}${s.reps}`).join(', ')}` : '', sets });
+        session.exercises.push({ key: uid(), slotId: null, ex: ex === 'custom' ? 'custom' : ex, name: ex === 'custom' ? name : undefined, mode: 'free', target: '', note: last ? `Da última vez: ${lw.map((s) => `${s.w !== null && s.w !== undefined ? fmtNum(s.w) + '×' : ''}${fmtNum(s.reps)}`).join(', ')}` : '', sets });
         save(mode);
         draw();
         setTimeout(() => root.querySelector(`[data-card="${session.exercises.length - 1}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
@@ -594,6 +596,7 @@ async function finish(session, mode) {
   clean.feedback = { srpe: null, energy: null, pain: [], cond: [], ...rest, at: now() };
   if (clean.feedback.srpe) clean.load = Math.round(clean.feedback.srpe * (clean.duration / 60000));
   put('sessions', clean.id, clean);
+  await whenSaved(); // só deixa de haver treino em curso depois de o treino acabado estar guardado
   local.active = null;
   persistLocal();
   stopRest();
@@ -688,6 +691,15 @@ export function renderSession(root, { id, fresh }) {
       <button class="btn ghost danger-text" data-act="delete">${icons.trash} Apagar</button>
     </div>`;
 
+  // Os vídeos e imagens abertos ocupam memória (vários MB cada) até se largar o endereço: larga-se ao sair do ecrã
+  const urls = [];
+  const urlOf = (blob, type) => {
+    const url = URL.createObjectURL(blob.type.startsWith(type.split('/')[0]) ? blob : new Blob([blob], { type }));
+    urls.push(url);
+    return url;
+  };
+  root.addEventListener('forja-leave', () => urls.splice(0).forEach((u) => URL.revokeObjectURL(u)));
+
   root.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-act]');
     if (!b) return;
@@ -719,13 +731,8 @@ export function renderSession(root, { id, fresh }) {
       b.disabled = true;
       b.textContent = 'A carregar…';
       try {
-        const figs = [];
-        for (const st of m.stills) {
-          const blob = await fetchRepoBlob(st.file);
-          const url = URL.createObjectURL(blob.type && blob.type.startsWith('image/') ? blob : new Blob([blob], { type: 'image/jpeg' }));
-          figs.push(`<figure><img src="${url}" alt="${esc(st.caption || '')}">${st.caption ? `<figcaption class="muted small">${esc(st.caption)}</figcaption>` : ''}</figure>`);
-        }
-        box.innerHTML = figs.join('');
+        const blobs = await Promise.all(m.stills.map((st) => fetchRepoBlob(st.file, m.updatedAt)));
+        box.innerHTML = m.stills.map((st, i) => `<figure><img src="${urlOf(blobs[i], 'image/jpeg')}" alt="${esc(st.caption || '')}">${st.caption ? `<figcaption class="muted small">${esc(st.caption)}</figcaption>` : ''}</figure>`).join('');
         b.remove();
       } catch (err) {
         b.disabled = false;
@@ -740,9 +747,8 @@ export function renderSession(root, { id, fresh }) {
       b.disabled = true;
       b.textContent = 'A carregar…';
       try {
-        const blob = await fetchRepoBlob(m.file);
-        const url = URL.createObjectURL(blob.type ? blob : new Blob([blob], { type: 'video/mp4' }));
-        box.innerHTML = `<video controls playsinline preload="metadata" src="${url}"></video>`;
+        const blob = await fetchRepoBlob(m.file, m.updatedAt);
+        box.innerHTML = `<video controls playsinline preload="metadata" src="${urlOf(blob, 'video/mp4')}"></video>`;
         b.remove();
       } catch (err) {
         b.disabled = false;

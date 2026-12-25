@@ -5,7 +5,7 @@ import { put, get, list } from './store.js';
 import { rerender, toast } from './ui.js';
 import { WEEKDAYS, MEAL_SLOTS } from './data.js';
 import { FOODS, foodG, addFoods, foodPicker, entryChip, mealTotals, normMeal } from './protein.js';
-import { esc, fmtNum, fmtDate, todayISO, addDays, isoToMs, weekStart } from './util.js';
+import { esc, fmtNum, fmtDate, todayISO, addDays, isoToMs, weekStart, weekday } from './util.js';
 
 const MEALS = MEAL_SLOTS;
 
@@ -46,6 +46,10 @@ let openAdd = null; // refeição com "Adicionar alimento" aberto
 
 // Unidades em casa: compradas (registos de compras) menos as registadas como comidas desde a 1.ª compra
 export function pantryCounts(iso = todayISO()) {
+  return E.cachedAll(`pantry ${iso}`, () => countPantry(iso));
+}
+
+function countPantry(iso) {
   const out = {};
   for (const [food, re] of COUNTED) {
     let bought = 0;
@@ -72,11 +76,9 @@ export function pantryCounts(iso = todayISO()) {
 export const CAVALA_WEEK = 2;
 export function cavalaWeek(iso = todayISO()) {
   const from = weekStart(iso);
-  const to = addDays(from, 6);
   let eaten = 0;
-  for (const h of list('habits')) {
-    if (h.date < from || h.date > to) continue;
-    for (const f of h.foods || []) if (f.food === 'cavala') eaten += f.qty || 1;
+  for (let i = 0; i < 7; i++) {
+    for (const f of E.habitsFor(addDays(from, i)).foods || []) if (f.food === 'cavala') eaten += f.qty || 1;
   }
   return { eaten, target: CAVALA_WEEK, home: pantryCounts(iso).cavala };
 }
@@ -102,7 +104,7 @@ function dayInfo(iso) {
   const note = E.dayNote(iso);
   const skipped = !!note && (note.skip || note.missed) && !E.sessions().some((s) => s.date === iso);
   const train = !skipped && (plan === 'supera' || plan === 'estadio');
-  const wd = WEEKDAYS[new Date(isoToMs(iso)).getDay()];
+  const wd = WEEKDAYS[weekday(iso)];
   const what = skipped ? 'dia sem treino'
     : plan === 'supera' ? 'dia de Supera, treino a partir das 19h'
     : plan === 'estadio' ? 'dia de Estádio, treino a partir das 19h'
@@ -159,7 +161,7 @@ export function setLogDay(iso) {
 // "hoje", "ontem" ou "sábado, 21/11"
 export function dayWord(iso, cap = false) {
   const t = todayISO();
-  const w = iso === t ? 'hoje' : iso === addDays(t, -1) ? 'ontem' : iso === addDays(t, 1) ? 'amanhã' : `${WEEKDAYS[new Date(isoToMs(iso)).getDay()]}, ${fmtDate(iso)}`;
+  const w = iso === t ? 'hoje' : iso === addDays(t, -1) ? 'ontem' : iso === addDays(t, 1) ? 'amanhã' : `${WEEKDAYS[weekday(iso)]}, ${fmtDate(iso)}`;
   return cap ? w[0].toUpperCase() + w.slice(1) : w;
 }
 // Botões Ontem / Hoje / (Amanhã) e um campo para outro dia passado
@@ -169,8 +171,8 @@ export function daySwitch({ tomorrow = false } = {}) {
   const opts = [[addDays(t, -1), 'Ontem'], [t, 'Hoje'], ...(tomorrow ? [[addDays(t, 1), 'Amanhã']] : [])];
   const other = !opts.some(([iso]) => iso === cur);
   return `<div class="day-switch">
-    <div class="seg meals-seg" role="tablist" aria-label="Dia">
-      ${opts.map(([iso, l]) => `<button role="tab" class="seg-btn ${iso === cur ? 'on' : ''}" data-log-day="${iso}" aria-selected="${iso === cur}">${l}</button>`).join('')}
+    <div class="seg meals-seg" role="group" aria-label="Dia">
+      ${opts.map(([iso, l]) => `<button class="seg-btn ${iso === cur ? 'on' : ''}" data-log-day="${iso}" aria-pressed="${iso === cur}">${l}</button>`).join('')}
     </div>
     <label class="day-other ${other ? 'on' : ''}"><span class="muted small">Outro dia</span><input type="date" class="input small" data-log-pick max="${t}" min="${addDays(t, -60)}" value="${other ? cur : ''}" aria-label="Escolher outro dia"></label>
   </div>`;
@@ -217,7 +219,7 @@ export function mealsPanel() {
         ${canLog && its.length ? `<div class="chips meal-eaten">${its.map(entryChip).join('')}</div>` : ''}
         ${suggestionBlock(m, { canEat: canLog, eatenThis })}
         ${m.id === 'pa' && hasKind('creatine', iso) ? '<p class="meal-tip muted small">Toma a creatina aqui, para não te esqueceres.</p>' : ''}
-        ${canLog ? `<details class="meal-add" data-meal-add="${m.id}" ${openAdd === m.id ? 'open' : ''}><summary>${its.length ? 'Juntar mais alimentos' : 'Registar o que comi'}</summary>${foodPicker(m.id)}</details>` : ''}
+        ${canLog ? `<details class="meal-add" data-meal-add="${m.id}" ${openAdd === m.id ? 'open' : ''}><summary>${its.length ? 'Juntar mais alimentos' : 'Registar o que comi'}</summary>${openAdd === m.id ? foodPicker(m.id) : ''}</details>` : ''}
       </li>`;
     }).join('')}</ol>
     ${noMeal.length ? `<div class="meal-none"><p class="muted small">Registado sem refeição (antes de a app separar por refeições):</p><div class="chips">${noMeal.map(entryChip).join('')}</div></div>` : ''}
@@ -226,7 +228,17 @@ export function mealsPanel() {
   </section>`;
 }
 
+// A lista de alimentos (mais de 100 botões) só se cria quando se abre a refeição. Eram quatro listas fechadas,
+// refeitas a cada toque: mais de metade do ecrã Hoje.
+function fillPicker(det) {
+  if (!det.querySelector('.food-pick')) det.insertAdjacentHTML('beforeend', foodPicker(det.dataset.mealAdd));
+}
+
 export function bindMeals(root) {
+  // Se abrir sem ser pelo clique (por exemplo, com "Procurar na página")
+  root.addEventListener('toggle', (e) => {
+    if (e.target.open && e.target.matches?.('.meal-add')) fillPicker(e.target);
+  }, true);
   root.addEventListener('click', (e) => {
     const go = e.target.closest('[data-goto-meals]');
     if (go) {
@@ -241,6 +253,7 @@ export function bindMeals(root) {
     if (sum) {
       const det = sum.parentElement;
       openAdd = det.open ? null : det.dataset.mealAdd; // o clique acontece antes de abrir/fechar
+      if (openAdd) fillPicker(det);
       return;
     }
     const iso = shownDay();

@@ -16,14 +16,17 @@ function niceTicks(min, max, count = 4) {
 
 const isoOf = (ms) => todayISO(new Date(ms));
 
-function observe(el, draw) {
+// Desenha quando o browser já sabe a largura (logo a seguir, antes de pintar o ecrã) e outra vez se ela mudar.
+// Medir a largura à mão obrigava a refazer a disposição da página uma vez por gráfico, e cada um era desenhado duas vezes.
+function observe(el, height, draw) {
   if (el._ro) el._ro.disconnect();
-  let lastW = 0;
-  const ro = new ResizeObserver(() => {
-    const w = el.clientWidth;
+  if (height) el.style.minHeight = `${height}px`; // guarda já o lugar, para a página não saltar
+  let lastW = -9;
+  const ro = new ResizeObserver(([entry]) => {
+    const w = Math.round(entry.contentRect.width);
     if (Math.abs(w - lastW) > 4) {
       lastW = w;
-      draw();
+      draw(w);
     }
   });
   ro.observe(el);
@@ -34,13 +37,13 @@ function observe(el, draw) {
 export function lineChart(el, opts) {
   el.classList.add('chart');
   const yFmt = opts.yFmt || ((v) => fmtNum(v));
-  const draw = () => {
+  const draw = (width) => {
     const all = opts.series.flatMap((s) => s.points);
     if (!all.length) {
       el.innerHTML = `<p class="chart-empty">${esc(opts.empty || 'Ainda sem dados.')}</p>`;
       return;
     }
-    const W = Math.max(260, el.clientWidth || 320);
+    const W = Math.max(260, width || 320);
     const H = opts.height || 190;
     const refs = opts.refs || [];
     const m = { l: 38, r: refs.length ? 48 : 16, t: 14, b: 26 };
@@ -113,14 +116,15 @@ export function lineChart(el, opts) {
       cross.setAttribute('visibility', 'visible');
       let rows = '';
       let marks = '';
+      const day = isoOf(best.x);
       opts.series.forEach((s) => {
-        const p = s.points.find((q) => isoOf(q.x) === isoOf(best.x));
+        const p = s.points.find((q) => q.x === best.x) || s.points.find((q) => isoOf(q.x) === day);
         if (!p) return;
         marks += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="5.5" class="dot hot" style="fill:${s.color}"/>`;
         rows += `<div class="tip-row"><i style="background:${s.color}"></i><span>${esc(s.name || '')}</span><b>${esc(p.tip || yFmt(p.y))}</b></div>`;
       });
       hl.innerHTML = marks;
-      tip.innerHTML = `<div class="tip-date">${esc(fmtDate(isoOf(best.x), { weekday: 'short', day: 'numeric', month: 'short' }))}</div>${rows}`;
+      tip.innerHTML = `<div class="tip-date">${esc(fmtDate(day, { weekday: 'short', day: 'numeric', month: 'short' }))}</div>${rows}`;
       tip.hidden = false;
       const left = (cx / W) * rect.width;
       const tw = tip.offsetWidth;
@@ -136,21 +140,20 @@ export function lineChart(el, opts) {
     hit.addEventListener('pointerdown', move);
     hit.addEventListener('pointerleave', leave);
   };
-  draw();
-  observe(el, draw);
+  observe(el, opts.series.some((s) => s.points.length) ? opts.height || 190 : 0, draw);
 }
 
 // opts: { bars:[{label, value, tip}], color, height, yFmt, empty }
 export function barChart(el, opts) {
   el.classList.add('chart');
   const yFmt = opts.yFmt || ((v) => fmtNum(v));
-  const draw = () => {
+  const draw = (width) => {
     const bars = opts.bars;
     if (!bars.length || bars.every((b) => !b.value)) {
       el.innerHTML = `<p class="chart-empty">${esc(opts.empty || 'Ainda sem dados.')}</p>`;
       return;
     }
-    const W = Math.max(260, el.clientWidth || 320);
+    const W = Math.max(260, width || 320);
     const H = opts.height || 150;
     const m = { l: 30, r: 8, t: 18, b: 24 };
     const max = Math.max(...bars.map((b) => b.value), 1);
@@ -199,6 +202,5 @@ export function barChart(el, opts) {
     svgEl.addEventListener('pointerdown', show);
     svgEl.addEventListener('pointerleave', () => { tip.hidden = true; });
   };
-  draw();
-  observe(el, draw);
+  observe(el, opts.bars.some((b) => b.value) ? opts.height || 150 : 0, draw);
 }

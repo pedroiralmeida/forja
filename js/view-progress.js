@@ -176,7 +176,7 @@ export function renderProgress(root) {
     label: '1RM estimado no bench press ao longo do tempo',
     series: [{
       name: '1RM estimado', color: 'var(--blue)',
-      points: hist.map((p) => ({ x: isoToMs(p.date), y: p.e1rm, tip: `${fmt1(p.e1rm)} kg (${fmtNum(p.bestSet.w)} × ${p.bestSet.reps}${p.bestSet.rpe ? ' @' + fmtNum(p.bestSet.rpe) : ''})` })),
+      points: hist.map((p) => ({ x: isoToMs(p.date), y: p.e1rm, tip: `${fmt1(p.e1rm)} kg (${fmtNum(p.bestSet.w)} × ${fmtNum(p.bestSet.reps)}${p.bestSet.rpe ? ' @' + fmtNum(p.bestSet.rpe) : ''})` })),
       dots: hist.length < 20,
     }],
     refs: [{ y: E.TARGET_80x6, label: '80×6', color: 'var(--blue)' }, { y: 100, label: '100', color: 'var(--red)' }],
@@ -216,11 +216,11 @@ export function renderExercise(root, { id }) {
   const yOf = (h) => (loadBased ? (info.kind === 'weighted_bw' ? h.e1rm - E.bodyweightAt(h.date) : h.e1rm) : h.maxReps);
   const fmtSet = (s) => {
     if (!s) return '';
-    if (info.kind === 'weighted_bw') return `${s.w ? '+' + fmtNum(s.w) + ' kg × ' : ''}${s.reps}`;
-    if (info.kind === 'band') return `banda ${s.band || ''} × ${s.reps}`;
-    if (info.kind === 'bodyweight') return `${s.reps} reps`;
-    if (info.kind === 'hold') return `${s.reps} s`;
-    return `${fmtNum(s.w)} × ${s.reps}${s.rpe ? ' @' + fmtNum(s.rpe) : ''}`;
+    if (info.kind === 'weighted_bw') return `${s.w ? '+' + fmtNum(s.w) + ' kg × ' : ''}${fmtNum(s.reps)}`;
+    if (info.kind === 'band') return `banda ${s.band || ''} × ${fmtNum(s.reps)}`;
+    if (info.kind === 'bodyweight') return `${fmtNum(s.reps)} reps`;
+    if (info.kind === 'hold') return `${fmtNum(s.reps)} s`;
+    return `${fmtNum(s.w)} × ${fmtNum(s.reps)}${s.rpe ? ' @' + fmtNum(s.rpe) : ''}`;
   };
   root.innerHTML = `
     ${header(info.name, { back: '#/progresso', sub: info.note || '' })}
@@ -256,7 +256,7 @@ function sessionHighlight(s) {
   if (bench) {
     const ws = E.workSets(bench);
     const top = ws.find((x) => x.kind === 'top') || ws.reduce((a, x) => ((x.w || 0) > (a.w || 0) ? x : a), ws[0]);
-    if (top) return `${E.exInfo(bench.ex).name} ${fmtNum(top.w)} × ${top.reps}`;
+    if (top) return `${E.exInfo(bench.ex).name} ${fmtNum(top.w)} × ${fmtNum(top.reps)}`;
   }
   const mu = s.exercises.find((e) => e.ex === 'muscle_up');
   if (mu) return `Muscle-up: ${Math.max(...E.workSets(mu).map((x) => x.reps))} reps`;

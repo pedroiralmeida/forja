@@ -11,7 +11,8 @@ const STATUS = {
   acabou: 'Acabou',
 };
 
-const money = (n) => new Intl.NumberFormat('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n) || 0) + ' €';
+const euros = new Intl.NumberFormat('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = (n) => euros.format(Number(n) || 0) + ' €';
 
 function fmtG(g) {
   if (g >= 1000) return `${fmtNum(Math.round(g / 100) / 10)} kg`;

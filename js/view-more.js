@@ -2,7 +2,7 @@
 import { EX, GUIDE, ALL_PLATES, MU_STAGES, DAYS, PLAN_TYPES, WEEKDAYS } from './data.js';
 import * as E from './engine.js';
 import {
-  local, persistLocal, setSettings, list, put, remove, exportJSON, importJSON, resetAll, connectSync, disconnectSync, syncNow, dataSize, state, COLLS,
+  local, persistLocal, setSettings, list, put, remove, exportJSON, importJSON, resetAll, connectSync, disconnectSync, syncNow, dataSize, state, COLLS, FILES_CACHE,
 } from './store.js';
 import { icons, navigate, rerender, toast, header, segmented, confirmDialog, downloadFile, startRest, unlockAudio, modal } from './ui.js';
 import { barbellSVG, platesFor, plateText } from './plates.js';
@@ -47,7 +47,13 @@ export function renderMore(root) {
   root.querySelector('[data-act="force-update"]').addEventListener('click', async () => {
     toast('A atualizar…');
     try {
-      if ('caches' in window) for (const k of await caches.keys()) await caches.delete(k);
+      await fetch('./claude/inbox.json', { cache: 'reload' }); // sem internet, apagar o código deixava-te sem app
+    } catch (e) {
+      toast('Sem internet: agora não dá para atualizar.');
+      return;
+    }
+    try {
+      if ('caches' in window) for (const k of await caches.keys()) if (k !== FILES_CACHE) await caches.delete(k);
       if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
     } catch (e) { console.error(e); }
     location.reload();
@@ -381,14 +387,14 @@ function historyTable() {
     sessions: 'Treinos', bodyweight: 'Pesagens', waist: 'Cintura', shoulders: 'Ombros (perímetro)', habits: 'Hábitos por dia', runs: 'Corridas', milestones: 'Marcos',
     deloadWeeks: 'Semanas de deload', overrides: 'Exercícios trocados', purchases: 'Compras', stock: 'Stock', days: 'Notas de dias (faltas)',
     settingsHistory: 'Versões do plano e definições', revisions: 'Versões antigas de treinos', meta: 'Versões da app e dispositivos', exerciseNotes: 'Notas de execução dos exercícios',
+    reminders: 'Lembretes', mealPlans: 'Sugestões de refeição escolhidas', media: 'Vídeos e análises',
   };
   const rows = COLLS.map((c) => {
     const all = Object.values(state[c] || {});
     const del = all.filter((r) => r && r.deleted).length;
     return `<tr><td>${esc(names[c] || c)}</td><td class="num">${all.length - del}</td><td class="num muted">${del || ''}</td></tr>`;
   }).join('');
-  const kb = dataSize() / 1024;
-  return `<details class="data-details"><summary>O que está guardado (${kb < 1024 ? `${Math.round(kb)} KB` : `${fmt1(kb / 1024)} MB`})</summary>
+  return `<details class="data-details" data-keep="data-details"><summary>O que está guardado<span data-size></span></summary>
     <table class="table"><thead><tr><th>Tipo</th><th>Registos</th><th>Apagados</th></tr></thead><tbody>${rows}</tbody></table>
     <p class="muted small">Nada se perde: o que apagas fica guardado como apagado, os treinos editados guardam a versão anterior e o plano semanal fica registado sempre que muda. Tudo isto vai no backup JSON e na sincronização.</p></details>`;
 }
@@ -414,9 +420,14 @@ export function renderData(root) {
     </section>
     <section class="panel">
       <h2 class="panel-title">Apagar tudo</h2>
-      <p class="muted">Apaga os dados deste dispositivo. Se a sincronização estiver ligada, desliga-a primeiro, senão os dados voltam do gist.</p>
+      <p class="muted">Apaga os dados deste dispositivo. Se a sincronização estiver ligada, desliga-a primeiro, senão os dados voltam do GitHub.</p>
       <button class="btn danger" data-act="reset">Apagar todos os dados</button>
     </section>`;
+  // Medir o tamanho obriga a escrever os dados todos em texto: fica para depois de o ecrã aparecer
+  setTimeout(() => {
+    const kb = dataSize() / 1024;
+    root.querySelector('[data-size]').textContent = ` (${kb < 1024 ? `${Math.round(kb)} KB` : `${fmt1(kb / 1024)} MB`})`;
+  }, 50);
   root.addEventListener('click', async (e) => {
     const a = e.target.closest('[data-act]');
     if (!a) return;
@@ -428,7 +439,7 @@ export function renderData(root) {
       if (!ok) return;
       const ok2 = await confirmDialog('Tens a certeza? Não dá para desfazer (a não ser com um backup).', { ok: 'Sim, apagar', danger: true });
       if (ok2) {
-        resetAll();
+        await resetAll();
         navigate('#/inicio');
       }
     }

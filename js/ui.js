@@ -14,6 +14,29 @@ export function rerender() {
   router && router();
 }
 
+// ---------- Redesenhar sem perder o sítio ----------
+// Redesenhar o mesmo ecrã não pode fechar o que tinhas aberto nem perder o foco do teclado ou do leitor de ecrã.
+// Os <details> com data-keep mantêm-se como os deixaste, a não ser que o próprio ecrã os queira agora de outra maneira.
+export function remember(root) {
+  const open = new Map();
+  root.querySelectorAll('details[data-keep]').forEach((d) => open.set(d.dataset.keep, { was: d.dataset.wasOpen === '1', now: d.open }));
+  const f = document.activeElement;
+  let focus = '';
+  if (f && f !== document.body && root.contains(f) && /^(BUTTON|A|SUMMARY)$/.test(f.tagName)) {
+    const at = [...f.attributes].filter((x) => x.name.startsWith('data-') || x.name === 'href');
+    if (at.length) focus = f.tagName.toLowerCase() + at.map((x) => `[${x.name}="${CSS.escape(x.value)}"]`).join('');
+  }
+  return { open, focus };
+}
+export function restore(root, kept) {
+  root.querySelectorAll('details[data-keep]').forEach((d) => {
+    d.dataset.wasOpen = d.open ? '1' : '0';
+    const k = kept && kept.open.get(d.dataset.keep);
+    if (k && k.was === d.open) d.open = k.now;
+  });
+  if (kept && kept.focus) root.querySelector(kept.focus)?.focus({ preventScroll: true });
+}
+
 // ---------- Ícones (traço simples, 24×24) ----------
 const P = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`;
 export const icons = {
@@ -63,6 +86,13 @@ export function toast(msg, { action, timeout = 3500 } = {}) {
 }
 
 // ---------- Janelas ----------
+// Com uma janela aberta, o que está por trás não recebe foco nem é lido pelo leitor de ecrã
+let openModals = 0;
+function coverPage(n) {
+  openModals += n;
+  for (const id of ['view', 'nav']) document.getElementById(id).inert = openModals > 0;
+}
+
 export function modal({ title = '', body = '', actions = [{ label: 'Fechar', value: null }], onMount, wide = false, autofocus = true } = {}) {
   return new Promise((resolve) => {
     const root = document.getElementById('modal-root');
@@ -77,16 +107,24 @@ export function modal({ title = '', body = '', actions = [{ label: 'Fechar', val
         </div>
       </div>`;
     const prevFocus = document.activeElement;
+    let closed = false;
     const done = (v) => {
+      if (closed) return;
+      closed = true;
       document.removeEventListener('keydown', onKey);
+      watcher?.destroy();
+      coverPage(-1);
       wrap.classList.add('out');
       setTimeout(() => wrap.remove(), 150);
-      if (prevFocus && prevFocus.focus) prevFocus.focus();
+      if (prevFocus && prevFocus.focus) prevFocus.focus({ preventScroll: true });
       resolve(v);
     };
     const onKey = (e) => {
       if (e.key === 'Escape') done(null);
     };
+    // No Android, o botão (ou gesto) de voltar fecha a janela, em vez de sair do ecrã que está por trás
+    const watcher = window.CloseWatcher ? new CloseWatcher() : null;
+    if (watcher) watcher.onclose = () => done(null);
     wrap.addEventListener('click', (e) => {
       if (e.target === wrap) done(null);
       const b = e.target.closest('[data-i]');
@@ -101,6 +139,7 @@ export function modal({ title = '', body = '', actions = [{ label: 'Fechar', val
     });
     document.addEventListener('keydown', onKey);
     root.appendChild(wrap);
+    coverPage(1);
     if (onMount) onMount(wrap, done);
     const first = (autofocus && wrap.querySelector('input, select, textarea')) || wrap.querySelector('.modal-actions .primary') || wrap.querySelector('button');
     if (first) setTimeout(() => first.focus(), 30);
@@ -131,16 +170,27 @@ export function downloadFile(name, content, type = 'application/json') {
 }
 
 // ---------- Som e vibração ----------
+// Ligado, o AudioContext mantém a saída de som do telemóvel acordada e gasta bateria, mesmo sem tocar nada. Por isso só se
+// liga para apitar e desliga-se logo a seguir.
 let audioCtx = null;
-export function unlockAudio() {
+let audioOff = null;
+function openAudio() {
+  clearTimeout(audioOff);
   try {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === 'suspended') audioCtx.resume();
   } catch (e) { /* sem áudio */ }
 }
+// Os browsers só deixam ligar o som a partir de um toque. Com o descanso no ecrã bloqueado ligado não é preciso: o apito
+// vem no próprio áudio do descanso, e basta teres tocado na app antes para o apito de recurso funcionar.
+export function unlockAudio() {
+  if (settings().sound && settings().lockScreenRest === false) openAudio();
+}
 
 function beep() {
+  openAudio();
   if (!audioCtx) return;
+  audioOff = setTimeout(() => audioCtx.suspend().catch(() => {}), 1500);
   const t0 = audioCtx.currentTime;
   [0, 0.22, 0.44].forEach((d, i) => {
     const o = audioCtx.createOscillator();
@@ -172,32 +222,50 @@ let restAudio = null;
 let restAudioUrl = null;
 const REST_TAIL = 2.4; // segundos de apito depois do fim
 
-function restWav(seconds) {
-  const rate = 6000;
-  const n = Math.round((seconds + REST_TAIL) * rate);
-  const buf = new ArrayBuffer(44 + n * 2);
-  const v = new DataView(buf);
-  const str = (o, x) => { for (let i = 0; i < x.length; i++) v.setUint8(o + i, x.charCodeAt(i)); };
-  str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
-  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
-  str(36, 'data'); v.setUint32(40, n * 2, true);
-  const start = Math.round(seconds * rate);
-  const tones = [[0, 880], [0.22, 880], [0.44, 1175], [1.1, 880], [1.32, 880], [1.54, 1175]];
-  for (let i = 0; i < n; i++) {
-    let x = i & 1 ? 1 : -1; // sinal mínimo, inaudível, para o telemóvel tratar isto como áudio a tocar
-    if (i >= start) {
-      const t = (i - start) / rate;
-      for (const [d, f] of tones) {
-        if (t >= d && t < d + 0.18) {
-          const env = Math.min(1, (t - d) / 0.01, (d + 0.18 - t) / 0.02);
-          x = Math.round(Math.sin(2 * Math.PI * f * (t - d)) * 15000 * env);
-        }
+const RATE = 6000; // amostras por segundo
+const HUSH = 10 * RATE;
+let hush = null; // 10 segundos de silêncio, para reutilizar
+const endBeeps = []; // o apito do fim, conforme começa numa amostra par ou ímpar
+
+// Sinal mínimo (−1, 1, −1, 1…), inaudível, para o telemóvel tratar isto como áudio a tocar
+function quiet(n, odd = 0) {
+  const pcm = new Int16Array(n);
+  for (let i = 0; i < n; i++) pcm[i] = (i + odd) & 1 ? 1 : -1;
+  return pcm;
+}
+
+function endBeep(odd) {
+  const pcm = quiet(Math.ceil(REST_TAIL * RATE) + 1, odd);
+  for (const [d, f] of [[0, 880], [0.22, 880], [0.44, 1175], [1.1, 880], [1.32, 880], [1.54, 1175]]) {
+    for (let i = 0; i < pcm.length; i++) {
+      const t = i / RATE;
+      if (t >= d && t < d + 0.18) {
+        const env = Math.min(1, (t - d) / 0.01, (d + 0.18 - t) / 0.02);
+        pcm[i] = Math.round(Math.sin(2 * Math.PI * f * (t - d)) * 15000 * env);
       }
     }
-    v.setInt16(44 + i * 2, x, true);
   }
-  return new Blob([buf], { type: 'audio/wav' });
+  return pcm;
+}
+
+// O ficheiro de som de um descanso. São 2 MB para 3 minutos, e escrevê-lo amostra a amostra parava o ecrã cerca de 70 ms de
+// cada vez que marcavas uma série. Como o silêncio é sempre igual, o ficheiro só diz "este bocado, 18 vezes, e o apito".
+function restWav(seconds) {
+  const n = Math.round((seconds + REST_TAIL) * RATE);
+  const start = Math.round(seconds * RATE);
+  const head = new DataView(new ArrayBuffer(44));
+  const str = (o, x) => { for (let i = 0; i < x.length; i++) head.setUint8(o + i, x.charCodeAt(i)); };
+  str(0, 'RIFF'); head.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
+  head.setUint32(16, 16, true); head.setUint16(20, 1, true); head.setUint16(22, 1, true);
+  head.setUint32(24, RATE, true); head.setUint32(28, RATE * 2, true); head.setUint16(32, 2, true); head.setUint16(34, 16, true);
+  str(36, 'data'); head.setUint32(40, n * 2, true);
+  hush = hush || new Blob([quiet(HUSH)]);
+  const parts = [head];
+  for (let left = start; left > 0; left -= HUSH) parts.push(left >= HUSH ? hush : hush.slice(0, left * 2));
+  const odd = start & 1;
+  endBeeps[odd] = endBeeps[odd] || endBeep(odd);
+  parts.push(endBeeps[odd].subarray(0, n - start));
+  return new Blob(parts, { type: 'audio/wav' });
 }
 
 function stopRestAudio() {
@@ -274,6 +342,7 @@ export async function enableRestNotifications() {
 
 // ---------- Temporizador de descanso ----------
 let restTick = null;
+let restEls = null; // partes da barra que mudam a cada segundo
 
 export function startRest(sec, label = '') {
   local.timer = { endAt: Date.now() + sec * 1000, total: sec, label, fired: false };
@@ -306,8 +375,9 @@ export function buildRest() {
   if (!t) {
     el.hidden = true;
     el.innerHTML = '';
+    restEls = null;
     document.body.classList.remove('has-rest');
-    clearInterval(restTick);
+    clearTimeout(restTick);
     restTick = null;
     stopRestAudio();
     return;
@@ -338,21 +408,20 @@ export function buildRest() {
     const nb = e.target.closest('[data-notify]');
     if (nb) enableRestNotifications().then((r) => { nb.remove(); toast(r === 'granted' ? 'Vais receber um aviso quando o descanso acabar.' : 'Sem notificações: fica o apito e o descanso nos controlos de multimédia.'); });
   };
-  clearInterval(restTick);
-  restTick = setInterval(updateRest, 250);
+  restEls = { label: el.querySelector('.rest-label'), time: el.querySelector('.rest-time'), fill: el.querySelector('.rest-fill') };
   updateRest();
 }
 
+// Atualiza a barra e marca a próxima vez para quando o número mudar. Menos trabalho do que 4 vezes por segundo, menos
+// bateria com o ecrã ligado o treino todo, e o apito sai na altura certa.
 function updateRest() {
+  clearTimeout(restTick);
   const el = document.getElementById('restbar');
   const t = local.timer;
-  if (!t) return;
-  const rem = (t.endAt - Date.now()) / 1000;
-  const label = el.querySelector('.rest-label');
-  const time = el.querySelector('.rest-time');
-  const fill = el.querySelector('.rest-fill');
-  if (!label) return;
-  if (rem <= 0) {
+  if (!t || !restEls) return;
+  const { label, time, fill } = restEls;
+  const ms = t.endAt - Date.now();
+  if (ms <= 0) {
     if (!t.fired) {
       t.fired = true;
       persistLocal();
@@ -365,12 +434,14 @@ function updateRest() {
     label.textContent = 'Descanso terminado';
     time.textContent = 'Próxima série';
     fill.style.transform = 'scaleX(1)';
-  } else {
-    el.classList.remove('done');
-    label.textContent = t.label ? `Descanso: ${t.label}` : 'Descanso';
-    time.textContent = fmtClock(rem);
-    fill.style.transform = `scaleX(${Math.min(1, 1 - rem / t.total)})`;
+    return;
   }
+  el.classList.remove('done');
+  label.textContent = t.label ? `Descanso: ${t.label}` : 'Descanso';
+  time.textContent = fmtClock(ms / 1000);
+  fill.style.transform = `scaleX(${Math.min(1, 1 - ms / 1000 / t.total)})`;
+  // O número é arredondado: muda a meio de cada segundo (2:59,5 passa a 2:59). No fim, espera só o que falta.
+  restTick = setTimeout(updateRest, ms <= 500 ? ms + 1 : ((ms - 500) % 1000) + 1);
 }
 
 // ---------- Ecrã ligado durante o treino ----------
@@ -404,12 +475,7 @@ export function header(title, { back, sub, right = '' } = {}) {
   </header>`;
 }
 
-// Se há uma versão nova à espera (adiada por causa de um treino em curso), aplica-a já
+// Acabou (ou foi descartado) o treino: se há uma versão nova à espera por causa dele, já pode entrar (ver main.js)
 export function applyPendingUpdate() {
-  if (!('serviceWorker' in navigator)) return;
-  navigator.serviceWorker.getRegistration().then((r) => {
-    if (r && r.waiting && navigator.serviceWorker.controller) r.waiting.postMessage('skipWaiting');
-    const bar = document.getElementById('update-bar');
-    if (bar && !(r && r.waiting)) bar.remove();
-  }).catch(() => {});
+  window.dispatchEvent(new Event('forja-update'));
 }
