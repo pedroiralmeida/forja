@@ -103,6 +103,8 @@ export const EX = {
       'Desce o mais que conseguires sem dor: a barra deve tocar na parte de baixo do peito. Depois sobe até os braços ficarem esticados.',
       'Se conseguires, faz uma pausa de 1 s em baixo e outra em cima.',
       'Inspira a descer (fase excêntrica) e expira a subir (fase concêntrica).',
+      'Sair da barra: não desças pela passagem, porque isso é uma muscle-up negative e carrega os cotovelos. Em cima, com os braços esticados, leva as ancas para trás, empurra a barra e larga com as duas mãos. Cais de pé, virado para a barra, com os joelhos dobrados.',
+      'Usa uma barra baixa, em que os pés fiquem a cerca de meio metro do chão quando estás em cima. Numa barra alta não saltes: põe um pé na escada do lado e desce por ela.',
       'É a parte de cima do muscle-up.',
     ],
   },
@@ -440,7 +442,7 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-export const APP_VERSION = '1.51.0';
+export const APP_VERSION = '1.51.1';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 

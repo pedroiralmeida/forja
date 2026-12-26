@@ -1771,9 +1771,9 @@ export function executionFor(entry, date) {
 // Lembretes por esconder, do mais antigo para o mais recente
 const openReminders = () => cachedAll('reminders', () => list('reminders').filter((r) => !r.dismissedAt).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)));
 
-// Lembretes ativos para um exercício (por exemplo, dicas tiradas de um vídeo)
+// Lembretes ativos para um exercício (por exemplo, dicas tiradas de um vídeo), do mais recente para o mais antigo
 export function remindersFor(exId, iso = todayISO()) {
-  return openReminders().filter((r) => (r.ex || []).includes(exId) && (!r.from || iso >= r.from) && (!r.until || iso <= r.until));
+  return openReminders().filter((r) => (r.ex || []).includes(exId) && (!r.from || iso >= r.from) && (!r.until || iso <= r.until)).reverse();
 }
 
 // Lembretes gerais (sem exercício): aparecem todos os dias no ecrã Hoje
