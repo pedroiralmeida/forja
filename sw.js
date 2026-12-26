@@ -1,6 +1,6 @@
 // Service worker da Forja: guarda a app em cache para funcionar sem internet.
 // Quando mudares algum ficheiro, sobe a VERSION para os dispositivos receberem a versão nova.
-const VERSION = 'forja-v1.51.1';
+const VERSION = 'forja-v1.52.0';
 // Letras e ícones: não mudam de versão para versão. Têm uma cache à parte, para não se descarregarem outra vez em cada
 // atualização (eram metade do que se descarregava). Se trocares o conteúdo de algum destes ficheiros, sobe o número.
 const FIXED = 'forja-fixos-1';

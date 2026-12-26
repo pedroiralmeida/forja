@@ -1,5 +1,5 @@
 // Treino em curso, edição de sessões passadas e detalhe de uma sessão
-import { EX, DAYS, BAND_LEVELS, PAIN_SPOTS, CONDITIONS } from './data.js';
+import { EX, DAYS, BAND_LEVELS, PAIN_SPOTS, CONDITIONS, PLACES } from './data.js';
 import * as E from './engine.js';
 import { local, persistLocal, put, get, remove, syncNow, list, fetchRepoBlob, setSettings, whenSaved } from './store.js';
 import {
@@ -7,7 +7,7 @@ import {
 } from './ui.js';
 import { barbellSVG, platesFor, plateText } from './plates.js';
 import { resetChosenDay } from './view-today.js';
-import { esc, fmtNum, fmt1, fmtDateLong, fmtDuration, parseNum, uid, now, debounce, todayISO } from './util.js';
+import { esc, fmtNum, fmt1, fmtDate, fmtDateLong, fmtDuration, parseNum, now, debounce, todayISO } from './util.js';
 
 const RPES = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10];
 let editing = null; // cópia de uma sessão passada em edição
@@ -166,7 +166,7 @@ function entryCard(entry, ei, session, mode) {
   const kind = info.kind;
   const slot = E.slotById(entry.slotId);
   const anyDone = entry.sets.some((s) => s.done);
-  const alts = slot && slot.mode !== 'skill' && info.alts && info.alts.length && !anyDone ? info.alts : null;
+  const alts = slot && !entry.added && slot.mode !== 'skill' && info.alts && info.alts.length && !anyDone ? info.alts : null;
   const firstWork = entry.sets.find((s) => s.kind !== 'warm');
   const showBar = kind === 'barbell' && firstWork && firstWork.w;
   const S = E.S();
@@ -213,6 +213,14 @@ function entryCard(entry, ei, session, mode) {
   </section>`;
 }
 
+// No fim do treino: os melhores para juntar, com um toque, e o botão para escolher outro
+function addPanel(session, mode) {
+  const top = mode === 'active' ? E.exerciseIdeas(session).top.slice(0, 3) : [];
+  const more = `<button class="btn secondary block" data-act="add-ex">${icons.plus} ${top.length ? 'Escolher outro' : 'Adicionar exercício'}</button>`;
+  return top.length ? `<section class="add-panel"><h3>Juntar um exercício</h3>
+      <div class="chips">${top.map((i) => `<button class="chip" data-act="add-quick" data-ex="${i.ex}">${icons.plus} ${esc(i.name)}</button>`).join('')}</div>${more}</section>` : more;
+}
+
 function getSession(mode) {
   return mode === 'edit' ? editing : local.active;
 }
@@ -247,13 +255,14 @@ export function renderWorkout(root, { mode = 'active', id } = {}) {
           <h1>${esc(title)}</h1>
           <p class="vhead-sub">${mode === 'edit' ? 'A editar: ' + esc(fmtDateLong(session.date)) : `<span data-clock>${fmtDuration(Date.now() - session.startedAt)}</span>${session.deload ? ', semana de deload' : ''}`}</p>
         </div>
+        <button class="icon-btn" data-act="add-ex" aria-label="Adicionar exercício">${icons.plus}</button>
         ${mode === 'active' ? `<button class="btn ghost small" data-act="discard">Descartar</button>` : ''}
       </header>
       ${mode === 'active' ? warmupCard(session) + howToSets(session) : ''}
       <div class="ex-list">
         ${session.exercises.map((e, i) => entryCard(e, i, session, mode)).join('')}
       </div>
-      <button class="btn secondary block" data-act="add-ex">${icons.plus} Adicionar exercício</button>
+      ${addPanel(session, mode)}
       <label class="field notes-field"><span>Notas do treino</span><textarea data-notes class="input" rows="2" placeholder="Como te sentiste, dores, o que mudar">${esc(session.notes || '')}</textarea></label>
       <button class="btn primary block big" data-act="finish">${mode === 'edit' ? 'Guardar alterações' : 'Terminar treino'}</button>`;
     restore(root, kept);
@@ -442,45 +451,29 @@ export function renderWorkout(root, { mode = 'active', id } = {}) {
         save(mode);
         draw();
       }
-    } else if (act === 'add-ex') {
-      const groups = {};
-      for (const [id, x] of Object.entries(EX)) (groups[x.group] = groups[x.group] || []).push([id, x]);
-      const res = await modal({
-        title: 'Adicionar exercício',
-        body: `<label class="field"><span>Exercício</span><select class="input" data-pick-ex>
-            ${Object.entries(groups).map(([g, list]) => `<optgroup label="${esc(g)}">${list.map(([id, x]) => `<option value="${id}">${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}
-            <option value="custom">Outro…</option></select></label>
-          <label class="field" data-custom hidden><span>Nome</span><input class="input" data-custom-name placeholder="Ex.: prancha"></label>
-          <label class="field"><span>Séries</span><input class="input num" data-nsets inputmode="numeric" value="3"></label>`,
-        actions: [
-          { label: 'Cancelar', value: null },
-          {
-            label: 'Adicionar', kind: 'primary',
-            fn: (wrap) => {
-              const ex = wrap.querySelector('[data-pick-ex]').value;
-              const name = wrap.querySelector('[data-custom-name]').value.trim();
-              if (ex === 'custom' && !name) { toast('Escreve o nome do exercício.'); return false; }
-              addEx({ ex, name, n: Math.min(10, Math.max(1, parseNum(wrap.querySelector('[data-nsets]').value) || 3)) });
-            },
-            value: 'ok',
+    } else if (act === 'add-ex' || act === 'add-quick') {
+      const choice = act === 'add-quick' ? { ex: btn.dataset.ex } : await pickExercise(session);
+      if (!choice) return;
+      const fresh = choice.ex ? E.extraEntry(choice.ex, session) : E.customEntry(choice.name, session);
+      const at = E.extraPosition(session, fresh.ex);
+      session.exercises.splice(at, 0, fresh);
+      save(mode);
+      draw();
+      root.querySelector(`[data-card="${at}"]`)?.scrollIntoView({ block: 'center' });
+      toast(`${E.exInfo(fresh.ex, fresh).name} juntado ao treino.`, {
+        timeout: 5000,
+        action: {
+          label: 'Anular',
+          fn: () => {
+            const i = session.exercises.indexOf(fresh);
+            if (i < 0 || getSession(mode) !== session) return;
+            if (fresh.sets.some((x) => x.done)) return toast('Já tem séries feitas. Se quiseres tirá-lo, desmarca-as primeiro.');
+            session.exercises.splice(i, 1);
+            save(mode);
+            draw();
           },
-        ],
-        onMount: (wrap) => {
-          wrap.querySelector('[data-pick-ex]').addEventListener('change', (ev) => {
-            wrap.querySelector('[data-custom]').hidden = ev.target.value !== 'custom';
-          });
         },
       });
-      function addEx({ ex, name, n }) {
-        const last = ex !== 'custom' ? E.lastForExercise(ex) : null;
-        const lw = last ? E.workSets(last.entry) : [];
-        const sets = Array.from({ length: n }, (_, i) => ({ kind: 'work', w: lw[i] ? lw[i].w : lw[0] ? lw[0].w : null, reps: lw[i] ? lw[i].reps : null, rpe: null, done: false }));
-        session.exercises.push({ key: uid(), slotId: null, ex: ex === 'custom' ? 'custom' : ex, name: ex === 'custom' ? name : undefined, mode: 'free', target: '', note: last ? `Da última vez: ${lw.map((s) => `${s.w !== null && s.w !== undefined ? fmtNum(s.w) + '×' : ''}${fmtNum(s.reps)}`).join(', ')}` : '', sets });
-        save(mode);
-        draw();
-        setTimeout(() => root.querySelector(`[data-card="${session.exercises.length - 1}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
-      }
-      void res;
     } else if (act === 'discard') {
       const ok = await confirmDialog('Descartar este treino? O que registaste perde-se.', { ok: 'Descartar', danger: true });
       if (ok) {
@@ -497,6 +490,86 @@ export function renderWorkout(root, { mode = 'active', id } = {}) {
   });
 }
 
+// ---------- Escolher um exercício para juntar ----------
+const GROUPS = { peito: 'Peito', costas: 'Costas', ombros: 'Ombros', 'tríceps': 'Tríceps', 'bíceps': 'Bíceps', abdominais: 'Abdominais', skill: 'Muscle-up', pegada: 'Pegada', pernas: 'Pernas' };
+const plain = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+// "24/12: 22 kg × 8, 8", "20/12: 12, 12 reps", "24/12: 60 s"
+function lastText({ date, entry }) {
+  const ws = E.workSets(entry);
+  const kind = E.exInfo(entry.ex, entry).kind;
+  const same = ws.every((x) => (x.w || 0) === (ws[0].w || 0));
+  const reps = ws.map((x) => (same || !x.w ? fmtNum(x.reps) : `${fmtNum(x.w)}×${fmtNum(x.reps)}`)).join(', ');
+  return `${fmtDate(date)}: ${same && ws[0].w ? `${fmtNum(ws[0].w)} kg × ` : ''}${reps}${kind === 'hold' ? ' s' : same && ws[0].w ? '' : ' reps'}`;
+}
+
+function ideaRow(i, { full = false, place } = {}) {
+  const tags = [i.inside ? 'já está no treino' : '', i.paused ? 'em pausa' : '', i.sore.length ? `carrega o ${i.sore.join(' e o ')}` : '', place && !i.here ? `só no ${PLACES[place === 'supera' ? 'estadio' : 'supera'].short}` : ''].filter(Boolean);
+  return `<button type="button" class="idea ${full ? 'full' : ''}" data-ex="${i.ex}">
+    <span class="idea-text"><strong>${esc(i.name)}</strong>${full ? `<span class="idea-why">${esc(i.why)}</span>` : ''}${tags.map((t) => `<span class="tag">${esc(t)}</span>`).join('')}
+      <span class="idea-last">${i.last ? `Última vez, ${esc(lastText(i.last))}` : full ? 'Ainda não o fizeste na app' : ''}</span></span>
+    <span class="idea-target num">${esc(i.target)}</span>${icons.plus}
+  </button>`;
+}
+
+// Janela com os sugeridos para o sítio do treino, todos os outros por músculo e a pesquisa (em português ou inglês).
+// Devolve { ex }, { name } (escrito à mão) ou null
+function pickExercise(session) {
+  const { place, top, all, sore } = E.exerciseIdeas(session);
+  const here = PLACES[place].short;
+  const other = PLACES[place === 'supera' ? 'estadio' : 'supera'].short;
+  const mine = E.customNames();
+  const customRow = (name, last) => `<button type="button" class="idea" data-name="${esc(name)}"><span class="idea-text"><strong>${esc(name)}</strong><span class="idea-last">${last}</span></span>${icons.plus}</button>`;
+  // Dentro de cada músculo, primeiro os que já fizeste, do mais recente para o mais antigo
+  const byGroup = (items) => Object.entries(GROUPS).map(([g, label]) => {
+    const of = items.filter((i) => i.group === g).sort((a, b) => (b.last ? b.last.date : '').localeCompare(a.last ? a.last.date : ''));
+    return of.length ? `<h4>${label}</h4>${of.map((i) => ideaRow(i)).join('')}` : '';
+  }).join('');
+  const lists = `
+    <h3>Sugeridos para o ${here}</h3>
+    ${top.map((i) => ideaRow(i, { full: true })).join('') || '<p class="muted small">Este treino já tem de tudo. Escolhe abaixo o que quiseres juntar.</p>'}
+    ${sore.length ? `<p class="muted small">Marcaste dor no ${esc(sore.join(' e no '))} há pouco: os exercícios que mais carregam essa zona não aparecem aqui em cima.</p>` : ''}
+    <h3>Tudo o que dá no ${here}</h3>
+    ${mine.length ? `<h4>Os teus</h4>${mine.map((m) => customRow(m.name, `Última vez, ${esc(lastText({ date: m.date, entry: { ex: 'custom', name: m.name, sets: m.sets } }))}`)).join('')}` : ''}
+    ${byGroup(all.filter((i) => i.here && !i.inside && !top.includes(i)))}
+    <details class="idea-other"><summary>Só no ${other}</summary>${byGroup(all.filter((i) => !i.here && !i.inside))}</details>
+    <p class="muted small">Não está aqui? Escreve o nome na pesquisa e junta-o na mesma.</p>`;
+  return modal({
+    title: 'Adicionar exercício',
+    cls: 'pick',
+    autofocus: false,
+    body: `<div class="pick-search"><input class="input" type="search" data-search placeholder="Procurar: dips, flexões, remada…" aria-label="Procurar exercício" autocomplete="off" enterkeyhint="search" maxlength="60"></div><div data-list>${lists}</div>`,
+    actions: [{ label: 'Cancelar', value: null }],
+    onMount: (wrap, done) => {
+      const list = wrap.querySelector('[data-list]');
+      const box = wrap.querySelector('[data-search]');
+      box.addEventListener('input', () => {
+        const q = box.value.trim();
+        const words = plain(q).split(/[\s-]+/).filter(Boolean);
+        if (!words.length) { list.innerHTML = lists; return; }
+        const hits = all.map((i) => {
+          const name = plain(i.name).replace(/-/g, ' ');
+          const text = ` ${name} ${plain(i.pt)} ${plain(GROUPS[i.group])} ${name.replace(/ /g, '')}`;
+          // Uma ou duas letras só contam no início de uma palavra ("l sit" não é "Inverted sit-ups")
+          if (!words.every((w) => text.includes(w.length < 3 ? ` ${w}` : w))) return null;
+          const q2 = words.join(' ');
+          const level = name === q2 ? 0 : name.startsWith(q2) ? 1 : words.every((w) => ` ${name}`.includes(` ${w}`)) ? 2 : words.every((w) => name.includes(w)) ? 3 : 4;
+          return { i, rank: (level ? level * 2 + (i.here ? 0 : 5) : 0) + (i.last ? 0 : 1) };
+        }).filter(Boolean).sort((x, y) => x.rank - y.rank).map((x) => x.i);
+        const known = hits.some((i) => plain(i.name) === plain(q));
+        list.innerHTML = `${hits.map((i) => ideaRow(i, { place })).join('') || '<p class="muted">Não encontrei nenhum com esse nome.</p>'}
+          ${known ? '' : customRow(q.replace(/^./, (c) => c.toUpperCase()), 'Juntar com este nome, com peso e reps')}`;
+        wrap.querySelector('.modal-body').scrollTop = 0;
+      });
+      box.addEventListener('keydown', (e) => { if (e.key === 'Enter') box.blur(); });
+      list.addEventListener('click', (e) => {
+        const b = e.target.closest('.idea');
+        if (b) done(b.dataset.ex ? { ex: b.dataset.ex } : { name: b.dataset.name });
+      });
+    },
+  });
+}
+
 // Guarda só as séries feitas; o que ficou por fazer vai para "skipped" (fica no histórico,
 // mas não conta para pesos, recordes nem marcos).
 function cleanSession(session) {
@@ -509,6 +582,7 @@ function cleanSession(session) {
     })
     .filter((e) => {
       if (e.sets.length) return true;
+      if (e.added) return false; // juntado à mão e não feito: não fazia parte do plano, por isso não fica "por fazer"
       skippedEx.push({ ex: e.ex, slotId: e.slotId || null, name: e.name, target: e.target, prescribed: e.prescribed || null });
       return false;
     });

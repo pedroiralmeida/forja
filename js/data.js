@@ -2,9 +2,15 @@
 
 // kind: barbell | dumbbell | machine | weighted_bw (peso extra, pode ser 0) | bodyweight | band
 // tier: main | secondary | accessory | skill  (define o descanso por defeito)
+// Exercícios. kind diz o que se escreve em cada série; tier decide o descanso.
+//   at     onde se faz: s = Supera, e = Estádio (para sugerir exercícios a meio do treino)
+//   pt     palavras em português, só para procurar
+//   hard   zonas que carrega mais: se marcaste dor numa delas há pouco, não aparece nos sugeridos
+//   why    para que serve: aparece como motivo nos sugeridos
+//   add    séries e reps quando é juntado à mão e não está em nenhum treino do plano
 export const EX = {
   bench: {
-    name: 'Bench press', kind: 'barbell', tier: 'main', group: 'peito',
+    name: 'Bench press', kind: 'barbell', tier: 'main', group: 'peito', at: 's', pt: 'supino barra', hard: ['pulso'],
     cues: [
       'Montagem por esta ordem: pés, mãos, arco. Pés no sítio, calcanhares no chão.',
       'Mãos: barra na base da palma, nós dos dedos para cima, aperta com força. A partir daqui as mãos não mexem.',
@@ -16,7 +22,7 @@ export const EX = {
     ],
   },
   bench_paused: {
-    name: 'Paused bench press', kind: 'barbell', tier: 'main', group: 'peito',
+    name: 'Paused bench press', kind: 'barbell', tier: 'main', group: 'peito', at: 's', pt: 'supino com pausa', hard: ['pulso'],
     note: 'pausa de 2 s com a barra parada no peito',
     cues: [
       'A barra fica completamente parada no peito durante 2 segundos.',
@@ -26,37 +32,37 @@ export const EX = {
     ],
   },
   bench_close: {
-    name: 'Close-grip bench press', kind: 'barbell', tier: 'secondary', group: 'tríceps',
+    name: 'Close-grip bench press', kind: 'barbell', tier: 'secondary', group: 'tríceps', at: 's', pt: 'supino pega fechada', why: 'Ajuda no bench press: tríceps para acabar a subida.', hard: ['pulso', 'cotovelo'], add: { mode: 'double', sets: 3, min: 6, max: 10, startPct: 0.65 },
     note: 'mãos à largura dos ombros',
     cues: ['Mãos à largura dos ombros, cotovelos mais junto ao corpo.', 'Reforça o tríceps para o bloqueio final do supino.'],
   },
   incline_db: {
-    name: 'Incline dumbbell press', kind: 'dumbbell', tier: 'accessory', group: 'peito',
+    name: 'Incline dumbbell press', kind: 'dumbbell', tier: 'accessory', group: 'peito', at: 's', pt: 'supino inclinado halteres', why: 'Ajuda no bench press: parte de cima do peito.',
     note: 'peso de cada halter',
     cues: ['Banco a 30°.', 'Desce até sentires alongamento no peito; sobe sem bater os halteres.'],
   },
   ohp_db: {
-    name: 'Dumbbell shoulder press', kind: 'dumbbell', tier: 'accessory', group: 'ombros',
+    name: 'Dumbbell shoulder press', kind: 'dumbbell', tier: 'accessory', group: 'ombros', at: 's', pt: 'press de ombros halteres', hard: ['ombro'],
     note: 'peso de cada halter',
     cues: ['Sentado ou de pé, abdominais contraídos.', 'Sobe até aos braços quase estendidos, sem arquear a lombar.'],
   },
   weighted_pullup: {
-    name: 'Weighted pull-ups', kind: 'weighted_bw', tier: 'secondary', group: 'costas',
+    name: 'Weighted pull-ups', kind: 'weighted_bw', tier: 'secondary', group: 'costas', at: 'se', pt: 'elevações com peso lastro', hard: ['cotovelo'], add: { mode: 'double', sets: 3, min: 3, max: 6, startAdded: 0 },
     note: 'regista só o peso extra: 0 sem peso; depois cinto de lastro ou mochila com peso',
     cues: ['Começa com os braços estendidos e omoplatas ativas.', 'Queixo acima da barra em todas as reps; nada de meias reps.'],
   },
   pullup_slow: {
-    name: 'Slow eccentric pull-ups', kind: 'bodyweight', tier: 'secondary', group: 'costas', alts: ['archer_pull', 'pullup'],
+    name: 'Slow eccentric pull-ups', kind: 'bodyweight', tier: 'secondary', group: 'costas', at: 'e', pt: 'elevações lentas excêntrica', hard: ['cotovelo'], alts: ['archer_pull', 'pullup'],
     note: 'só o peso do corpo; 3 segundos a descer',
     cues: ['Mesma forma das pull-ups: braços esticados em baixo, ombros puxados para baixo antes de subir, corpo firme sem balanço. Cotovelos a descer junto ao corpo até ao lado das costelas, não abertos como asas.', 'Sobe normal, queixo acima da barra.', 'Desce devagar, a contar "mil e um, mil e dois, mil e três", até os braços ficarem totalmente esticados.', 'Esforço: RPE 8, contado pela subida. A descida lenta é fácil, por isso não te guies por ela: para quando a subida já estiver lenta e só conseguirias mais 1 ou 2 pull-ups. Se assim só saírem 3 ou 4 reps, está certo.', 'Nunca subas até já não conseguires mais nenhuma: cansa demasiado para o resto do treino e carrega os cotovelos.', 'Quando fizeres 8 reps em todas as séries, passa para archer pull-ups (troca o exercício).', 'Pernas sempre juntas.', 'Olha em frente e leva o peito à barra: não estiques o pescoço nem inclines a cabeça para trás para o queixo passar.'],
   },
   archer_pull: {
-    name: 'Archer pull-ups', kind: 'bodyweight', tier: 'secondary', group: 'costas', alts: ['pullup_slow', 'pullup'],
+    name: 'Archer pull-ups', kind: 'bodyweight', tier: 'secondary', group: 'costas', at: 'e', pt: 'elevações arqueiro', hard: ['cotovelo'], alts: ['pullup_slow', 'pullup'],
     note: 'reps por cada lado',
     cues: ['Pega larga. Puxa para um lado, com o outro braço quase esticado a ajudar.', 'Alterna os lados; regista as reps de cada lado.', 'Dá força de um braço sem precisares de pesos.', 'Pernas sempre juntas.', 'Olha em frente e leva o peito à barra: não estiques o pescoço nem inclines a cabeça para trás para o queixo passar.'],
   },
   pullup: {
-    name: 'Pull-ups', kind: 'bodyweight', tier: 'secondary', group: 'costas',
+    name: 'Pull-ups', kind: 'bodyweight', tier: 'secondary', group: 'costas', at: 'se', pt: 'elevações barra', hard: ['cotovelo'], add: { mode: 'reps', sets: 3, min: 5, max: 10 },
     cues: [
       'Pegada por cima (palmas para a frente), um pouco mais aberta que os ombros, polegar à volta da barra.',
       'Começa pendurado com os braços totalmente esticados. Antes de puxar, puxa os ombros para baixo e para trás, sem dobrar os braços.',
@@ -68,12 +74,12 @@ export const EX = {
     ],
   },
   c2b: {
-    name: 'Chest-to-bar pull-ups', kind: 'bodyweight', tier: 'skill', group: 'costas',
+    name: 'Chest-to-bar pull-ups', kind: 'bodyweight', tier: 'skill', group: 'costas', at: 'e', pt: 'elevações peito à barra', hard: ['cotovelo'],
     note: 'o peito toca na barra',
     cues: ['Puxa os cotovelos para baixo e para trás, até junto às costelas.', 'O peito (não o queixo) tem de tocar na barra.', 'Cada rep explosiva e a puxar sem parar até o peito tocar; para quando deixar de tocar.', 'Pernas sempre juntas e um pouco à frente: corpo direito e ligeiramente inclinado para trás, nunca na vertical. A inclinação aumenta ao subir.', 'Olha em frente e leva o peito à barra: não estiques o pescoço nem inclines a cabeça para trás para o queixo passar.'],
   },
   explosive_pull: {
-    name: 'Explosive pull-ups', kind: 'bodyweight', tier: 'skill', group: 'costas',
+    name: 'Explosive pull-ups', kind: 'bodyweight', tier: 'skill', group: 'costas', at: 'e', pt: 'elevações explosivas', hard: ['cotovelo'], add: { mode: 'reps', sets: 3, min: 3, max: 3 },
     note: 'o mais alto possível, peito à barra, com meia pegada falsa',
     cues: [
       'Meia pegada falsa (semi false grip): a mão entra mais por cima da barra, com o pulso um pouco dobrado e a parte de baixo da palma a apoiar na barra, não só os dedos. Quanto mais perto da pegada falsa, menos o pulso tem de rodar na passagem para o dip do muscle-up. Magnésio líquido antes de cada série.',
@@ -85,12 +91,12 @@ export const EX = {
     ],
   },
   waist_pull: {
-    name: 'High pull-ups (bar to waist)', kind: 'bodyweight', tier: 'skill', group: 'costas',
+    name: 'High pull-ups (bar to waist)', kind: 'bodyweight', tier: 'skill', group: 'costas', at: 'e', pt: 'elevações altas cintura', hard: ['cotovelo'], add: { mode: 'reps', sets: 3, min: 2, max: 3 },
     note: 'a barra chega à zona do umbigo',
     cues: ['Pequeno balanço controlado (kip) é permitido.', 'Puxa a barra em direção às ancas, inclinando o tronco para trás.', 'É esta altura que cria espaço para passares por cima da barra.', 'Pernas sempre juntas.'],
   },
   sbd: {
-    name: 'Straight bar dips', kind: 'bodyweight', tier: 'secondary', group: 'tríceps',
+    name: 'Straight bar dips', kind: 'bodyweight', tier: 'secondary', group: 'tríceps', at: 'e', pt: 'fundos barra reta', hard: ['ombro'],
     note: 'fundos em cima da barra reta, só com o peso do corpo',
     cues: [
       'Mãos por cima da barra, à largura dos ombros ou um pouco mais.',
@@ -109,12 +115,18 @@ export const EX = {
     ],
   },
   dips: {
-    name: 'Parallel bar dips', kind: 'weighted_bw', tier: 'secondary', group: 'tríceps',
+    name: 'Parallel bar dips', kind: 'weighted_bw', tier: 'secondary', group: 'tríceps', at: 'se', pt: 'fundos paralelas', hard: ['ombro'],
     note: 'peso extra se houver',
-    cues: ['Desce até os ombros ficarem ao nível dos cotovelos.', 'Sem dor no ombro: se doer, encurta a amplitude.', 'Pernas sempre juntas.'],
+    cues: [
+      'Em cima, braços esticados e ombros para baixo, longe das orelhas.',
+      'Desce devagar, com os cotovelos para trás (não abertos para os lados) e o tronco um pouco inclinado para a frente.',
+      'Desce até os ombros ficarem ao nível dos cotovelos.',
+      'Sem dor no ombro: se doer, encurta a amplitude.',
+      'Pernas sempre juntas.',
+    ],
   },
   mu_negative: {
-    name: 'Muscle-up negatives', kind: 'bodyweight', tier: 'skill', group: 'skill',
+    name: 'Muscle-up negatives', kind: 'bodyweight', tier: 'skill', group: 'skill', at: 'e', pt: 'negativas muscle-up', hard: ['cotovelo', 'pulso'], add: { mode: 'reps', sets: 2, min: 1, max: 2 },
     note: 'começa por cima da barra e desce em 4–5 s',
     cues: ['Agarra em pegada falsa (pulso por cima da barra) antes de começares; se o pulso doer, usa a pegada normal ou a meia pegada falsa.', 'Sobe para cima da barra com um salto (ou com um apoio), não a puxar: guarda a força dos braços para as pull-ups.', 'Em cima, estabiliza 1 segundo com os braços esticados e começa logo a descer. Ficar 3 ou 4 segundos lá em cima cansa os tríceps antes da parte que interessa.', 'Transição com as costas (os dorsais, como no straight-arm pulldown): no fundo do dip fecha as axilas, cotovelos para trás junto às costelas. Ao passar para baixo da barra, puxa-a contra a barriga, como se a quisesses dobrar em direção aos pés: a barra vai roçando do peito para o esterno, sem se afastar do corpo.', 'Se a barra se afasta do corpo, os cotovelos abrem para os lados ou cais de repente, a tensão ficou só nos braços. Para aprender a sensação: numa barra baixa, com os pés no chão, passa devagar de cima para baixo dela.',
       'Desce devagar, em 4 a 5 segundos no total, a contar "mil e um, mil e dois…": cerca de 2 s até o peito chegar à barra (como num dip), 1 a 2 s na transição e o resto até aos braços esticados. Se a descida for fácil, podes descer mais devagar (até 8 s).',
@@ -126,7 +138,7 @@ export const EX = {
 'No fim, trava até aos braços esticados. Não caias: o esticão faz mal aos cotovelos e aos ombros.', 'Sente onde os pulsos rodam por cima da barra.', 'Faz só as reps marcadas, mesmo que a descida esteja fácil: aqui o limite são os cotovelos e os pulsos, não a força. Se doerem, para.', 'RPE: escreve 10 se não conseguiste travar a descida e o corpo caiu na transição. Só as séries com RPE 9 ou menos contam como controladas para o marco.'],
   },
   mu_band: {
-    name: 'Banded muscle-ups', kind: 'band', tier: 'skill', group: 'skill',
+    name: 'Banded muscle-ups', kind: 'band', tier: 'skill', group: 'skill', at: 'e', pt: 'muscle-up com elástico banda', hard: ['cotovelo', 'pulso'], add: { mode: 'reps', sets: 3, min: 1, max: 3 },
     note: 'pegada normal, sem false grip; elástico na barra e os dois pés dentro dele',
     demo: { yt: 'YCUTqbI9sC4', start: 212, end: 240, credit: 'Level Up With Lydia, «Muscle-Up Guide | Complete TECHNIQUE BREAKDOWN with bands»' },
     cues: [
@@ -141,7 +153,7 @@ export const EX = {
     ],
   },
   australian_pull: {
-    name: 'Australian pull-ups explosivas', kind: 'bodyweight', tier: 'secondary', group: 'costas',
+    name: 'Australian pull-ups explosivas', kind: 'bodyweight', tier: 'secondary', group: 'costas', at: 'e', pt: 'remada invertida barra baixa', hard: ['cotovelo', 'pulso'], add: { mode: 'reps', sets: 3, min: 7, max: 7 },
     note: 'barra baixa, corpo por baixo dela, calcanhares no chão, pegada falsa se o pulso deixar',
     cues: [
       'Numa barra baixa (à altura da cintura ou do peito), põe-te por baixo dela e agarra com as mãos à largura dos ombros. Calcanhares no chão e corpo direito como uma prancha, das orelhas aos calcanhares.',
@@ -156,12 +168,12 @@ export const EX = {
     ],
   },
   mu_low_bar: {
-    name: 'Low bar transitions', kind: 'bodyweight', tier: 'skill', group: 'skill',
+    name: 'Low bar transitions', kind: 'bodyweight', tier: 'skill', group: 'skill', at: 'e', pt: 'transição barra baixa', hard: ['pulso'], add: { mode: 'reps', sets: 3, min: 5, max: 5 },
     note: 'barra à altura do peito, pés no chão',
     cues: ['Pegada falsa: pulso por cima da barra.', 'Usa as pernas para ajudar e foca-te só na rotação dos pulsos e cotovelos por cima da barra.'],
   },
   false_grip_hang: {
-    name: 'False grip hang', kind: 'hold', tier: 'skill', group: 'pegada',
+    name: 'False grip hang', kind: 'hold', tier: 'skill', group: 'pegada', at: 'e', pt: 'pegada falsa pendurado', hard: ['cotovelo', 'pulso'],
     note: 'pendurado em pegada falsa: pulso por cima da barra',
     cues: [
       'Põe a base da palma (a parte junto ao pulso) em cima da barra, com o pulso dobrado e os nós dos dedos virados para a frente.',
@@ -174,7 +186,7 @@ export const EX = {
     ],
   },
   false_grip_incline: {
-    name: 'False grip incline hold', kind: 'hold', tier: 'skill', group: 'pegada',
+    name: 'False grip incline hold', kind: 'hold', tier: 'skill', group: 'pegada', at: 'se', pt: 'pegada falsa barra baixa', hard: ['pulso'],
     note: 'pegada falsa numa barra baixa, com os pés no chão',
     cues: [
       'Numa barra à altura da anca, com os pés no chão e o corpo inclinado para trás, braços esticados.',
@@ -186,7 +198,7 @@ export const EX = {
     ],
   },
   hollow_pull: {
-    name: 'Straight-arm hollow pulls', kind: 'bodyweight', tier: 'skill', group: 'costas',
+    name: 'Straight-arm hollow pulls', kind: 'bodyweight', tier: 'skill', group: 'costas', at: 'e', pt: 'braços esticados elástico', hard: ['cotovelo'],
     note: 'braços sempre esticados, de arco a hollow',
     demo: { yt: 'Xm4xjGx4CBQ', start: 183, end: 186, credit: 'Simnett Nutrition, «The #1 muscle up tip that nobody talks about»' },
     cues: [
@@ -198,7 +210,7 @@ export const EX = {
     ],
   },
   straight_arm_pulldown: {
-    name: 'Straight-arm pulldown', kind: 'machine', tier: 'accessory', group: 'costas',
+    name: 'Straight-arm pulldown', kind: 'machine', tier: 'accessory', group: 'costas', at: 's', pt: 'puxada braços esticados polia',
     note: 'o movimento do hollow pull, na polia',
     cues: [
       'Polia alta, com a barra ou a corda. Braços esticados, só com os cotovelos um pouco dobrados, do princípio ao fim.',
@@ -208,7 +220,7 @@ export const EX = {
     ],
   },
   inverted_situp: {
-    name: 'Inverted sit-ups', kind: 'bodyweight', tier: 'accessory', group: 'abdominais',
+    name: 'Inverted sit-ups', kind: 'bodyweight', tier: 'accessory', group: 'abdominais', at: 'e', pt: 'abdominais de cabeça para baixo', add: { mode: 'reps', sets: 3, min: 8, max: 12 },
     note: 'pendurado de cabeça para baixo, com os pés presos entre as barras empilhadas',
     cues: [
       'Prende bem os pés entre as duas barras: peito do pé por baixo da barra de cima e barriga da perna apoiada na de baixo. Testa o encaixe com as mãos ainda na barra antes de te largares.',
@@ -219,7 +231,7 @@ export const EX = {
     ],
   },
   hanging_leg_raise: {
-    name: 'Hanging leg raises', kind: 'bodyweight', tier: 'accessory', group: 'abdominais', alts: ['toes_to_bar', 'inverted_situp'],
+    name: 'Hanging leg raises', kind: 'bodyweight', tier: 'accessory', group: 'abdominais', at: 'se', pt: 'elevação de pernas pendurado', alts: ['toes_to_bar', 'inverted_situp'],
     note: 'pendurado, pernas esticadas até 90°, a formar um L',
     cues: [
       'Pendura-te com os braços esticados e os ombros "ligados": puxa-os um pouco para baixo, sem dobrar os braços.',
@@ -229,7 +241,7 @@ export const EX = {
     ],
   },
   toes_to_bar: {
-    name: 'Toes-to-bar', kind: 'bodyweight', tier: 'accessory', group: 'abdominais', alts: ['hanging_leg_raise'],
+    name: 'Toes-to-bar', kind: 'bodyweight', tier: 'accessory', group: 'abdominais', at: 'e', pt: 'pés à barra', alts: ['hanging_leg_raise'],
     note: 'pendurado, levar os pés até à barra',
     cues: [
       'Começa pendurado com os ombros "ligados" e o corpo parado.',
@@ -240,12 +252,12 @@ export const EX = {
     ],
   },
   dead_hang: {
-    name: 'Dead hang', kind: 'hold', tier: 'accessory', group: 'pegada',
+    name: 'Dead hang', kind: 'hold', tier: 'accessory', group: 'pegada', at: 'se', pt: 'pendurado na barra',
     note: 'pendurado na barra, braços esticados, ombros para baixo',
     cues: ['Pendura-te com os braços totalmente esticados e puxa os ombros para baixo, afastados das orelhas, sem dobrar os braços. É a posição de partida das pull-ups: assim treinas sempre essa posição.', 'Mantém os ombros em baixo o tempo todo. Se subirem para as orelhas, puxa-os outra vez para baixo.', 'Pernas juntas e corpo quieto. Respira devagar.', 'Com os ombros em baixo custa mais do que pendurado solto: se não aguentares o tempo todo, regista os segundos que fizeste.'],
   },
   muscle_up: {
-    name: 'Muscle-up', kind: 'bodyweight', tier: 'skill', group: 'skill',
+    name: 'Muscle-up', kind: 'bodyweight', tier: 'skill', group: 'skill', at: 'e', pt: 'muscle-up', hard: ['cotovelo', 'pulso'], add: { mode: 'reps', sets: 3, min: 1, max: 1 },
     // 14/12: dicas do vídeo do Sam Nijland (pedido do Pedro), para quando chegar o muscle-up sem elástico
     demo: { yt: 'w-ZT18bu25w', start: 328, end: 368, credit: 'Sam Nijland, «The FASTEST Way to Learn The Muscle up» (resumo dos passos)' },
     cues: [
@@ -262,15 +274,15 @@ export const EX = {
     ],
   },
   row: {
-    name: 'Seated cable row', kind: 'machine', tier: 'accessory', group: 'costas',
+    name: 'Seated cable row', kind: 'machine', tier: 'accessory', group: 'costas', at: 's', pt: 'remada polia sentado',
     alts: ['row_db', 'row_chest'],
     cues: ['Peito para fora, puxa os cotovelos para trás.', 'Pausa curta com as omoplatas juntas.'],
   },
-  row_db: { name: 'One-arm dumbbell row', kind: 'dumbbell', tier: 'accessory', group: 'costas', alts: ['row', 'row_chest'], cues: ['Mão e joelho do lado livre no centro do banco: a mão debaixo do ombro e o joelho debaixo da anca.', 'O pé do lado do haltere, no chão, vai para onde te sentires mais equilibrado: mais para o lado, afastado do banco, sem medo de o abrir. Costumas levá-lo demasiado para trás; puxa-o mais para a frente, perto da linha do joelho que está no banco.', 'Costas direitas, quase paralelas ao chão.', 'Puxa o cotovelo em direção à anca.'] },
-  row_chest: { name: 'Chest-supported row', kind: 'machine', tier: 'accessory', group: 'costas', alts: ['row', 'row_db'], cues: ['No Supera é a máquina de remada com apoio para o peito, que fazes um braço de cada vez. As reps contam por braço.', 'Peito encostado ao apoio; não balances.'] },
-  pulldown: { name: 'Lat pulldown', kind: 'machine', tier: 'accessory', group: 'costas', alts: ['pullup', 'row'], cues: ['Puxa a barra até ao peito, cotovelos para baixo.', 'Controla a subida.'] },
+  row_db: { name: 'One-arm dumbbell row', kind: 'dumbbell', tier: 'accessory', group: 'costas', at: 's', pt: 'remada halter um braço serrote', alts: ['row', 'row_chest'], cues: ['Mão e joelho do lado livre no centro do banco: a mão debaixo do ombro e o joelho debaixo da anca.', 'O pé do lado do haltere, no chão, vai para onde te sentires mais equilibrado: mais para o lado, afastado do banco, sem medo de o abrir. Costumas levá-lo demasiado para trás; puxa-o mais para a frente, perto da linha do joelho que está no banco.', 'Costas direitas, quase paralelas ao chão.', 'Puxa o cotovelo em direção à anca.'] },
+  row_chest: { name: 'Chest-supported row', kind: 'machine', tier: 'accessory', group: 'costas', at: 's', pt: 'remada máquina apoio no peito', alts: ['row', 'row_db'], cues: ['No Supera é a máquina de remada com apoio para o peito, que fazes um braço de cada vez. As reps contam por braço.', 'Peito encostado ao apoio; não balances.'] },
+  pulldown: { name: 'Lat pulldown', kind: 'machine', tier: 'accessory', group: 'costas', at: 's', pt: 'puxada máquina costas', alts: ['pullup', 'row'], cues: ['Puxa a barra até ao peito, cotovelos para baixo.', 'Controla a subida.'] },
   face_pull: {
-    name: 'Face pulls', kind: 'machine', tier: 'accessory', group: 'ombros', note: 'corda puxada à altura dos olhos', alts: ['rear_delt'],
+    name: 'Face pulls', kind: 'machine', tier: 'accessory', group: 'ombros', at: 's', pt: 'puxada à cara corda', why: 'Ombros: a parte de trás, para equilibrar o bench press.', note: 'corda puxada à altura dos olhos', alts: ['rear_delt'],
     cues: [
       'Polia à altura dos olhos ou um pouco acima. Puxa a corda em direção aos olhos.',
       'Agarra a corda com os polegares virados para ti logo desde o início.',
@@ -283,22 +295,82 @@ export const EX = {
     ],
   },
   lateral_raise: {
-    name: 'Dumbbell lateral raises', kind: 'dumbbell', tier: 'accessory', group: 'ombros', note: 'peso de cada halter', alts: ['lateral_cable', 'lateral_machine'],
+    name: 'Dumbbell lateral raises', kind: 'dumbbell', tier: 'accessory', group: 'ombros', at: 's', pt: 'elevações laterais halteres', why: 'Alarga os ombros.', note: 'peso de cada halter', alts: ['lateral_cable', 'lateral_machine'],
     cues: ['É o exercício que mais alarga os ombros (trabalha a parte lateral do deltoide).', 'Peso leve, sem balançar: sobe até à altura dos ombros, cotovelos ligeiramente fletidos, e desce devagar.', 'Leva as séries quase até à falha (1 a 2 reps de reserva).'],
   },
   lateral_cable: {
-    name: 'Cable lateral raises', kind: 'machine', tier: 'accessory', group: 'ombros', note: 'polia baixa, um braço de cada vez', alts: ['lateral_raise', 'lateral_machine'],
+    name: 'Cable lateral raises', kind: 'machine', tier: 'accessory', group: 'ombros', at: 's', pt: 'elevações laterais polia', why: 'Alarga os ombros.', note: 'polia baixa, um braço de cada vez', alts: ['lateral_raise', 'lateral_machine'],
     cues: ['Polia em baixo, cabo a passar à frente do corpo.', 'A polia mantém o músculo em tensão em todo o movimento.', 'Faz as séries de um braço e depois do outro.'],
   },
   lateral_machine: {
-    name: 'Machine lateral raises', kind: 'machine', tier: 'accessory', group: 'ombros', note: 'há esta máquina no Supera', alts: ['lateral_raise', 'lateral_cable'],
+    name: 'Machine lateral raises', kind: 'machine', tier: 'accessory', group: 'ombros', at: 's', pt: 'elevações laterais máquina', why: 'Alarga os ombros.', note: 'há esta máquina no Supera', alts: ['lateral_raise', 'lateral_cable'],
     cues: ['Ajusta o banco para os ombros ficarem alinhados com o eixo da máquina.', 'Sobe até à altura dos ombros, sem encolher os ombros, e desce devagar.', 'É a versão principal no plano: estável e fácil de progredir. Para variar, troca para halteres (o treino C já usa halteres).'],
   },
-  rear_delt: { name: 'Rear delt flyes', kind: 'machine', tier: 'accessory', group: 'ombros', alts: ['face_pull'], cues: ['Máquina ou halteres; braços quase estendidos, abre para trás.'] },
-  triceps_pushdown: { name: 'Triceps pushdown', kind: 'machine', tier: 'accessory', group: 'tríceps', alts: ['triceps_overhead'], cues: ['Cotovelos colados ao corpo; estende até ao fim.'] },
-  triceps_overhead: { name: 'Overhead triceps extension', kind: 'machine', tier: 'accessory', group: 'tríceps', alts: ['triceps_pushdown'], cues: ['Cabo ou halter; alongamento total atrás da cabeça.'] },
-  curl: { name: 'Dumbbell curls', kind: 'dumbbell', tier: 'accessory', group: 'bíceps', note: 'peso de cada halter', alts: ['hammer_curl'], cues: ['Sem balançar o tronco; desce até ao fim.'] },
-  hammer_curl: { name: 'Hammer curls', kind: 'dumbbell', tier: 'accessory', group: 'bíceps', note: 'peso de cada halter', alts: ['curl'], cues: ['Palmas viradas uma para a outra.'] },
+  rear_delt: { name: 'Rear delt flyes', kind: 'machine', tier: 'accessory', group: 'ombros', at: 's', pt: 'deltoide posterior voos', why: 'Ombros: a parte de trás, para equilibrar o bench press.', alts: ['face_pull'], cues: ['Máquina ou halteres; braços quase estendidos, abre para trás.'] },
+  triceps_pushdown: { name: 'Triceps pushdown', kind: 'machine', tier: 'accessory', group: 'tríceps', at: 's', pt: 'tríceps polia corda', why: 'Ajuda no bench press: tríceps.', alts: ['triceps_overhead'], cues: ['Cotovelos colados ao corpo; estende até ao fim.'] },
+  triceps_overhead: { name: 'Overhead triceps extension', kind: 'machine', tier: 'accessory', group: 'tríceps', at: 's', pt: 'tríceps atrás da cabeça', hard: ['cotovelo'], alts: ['triceps_pushdown'], cues: ['Cabo ou halter; alongamento total atrás da cabeça.'] },
+  curl: { name: 'Dumbbell curls', kind: 'dumbbell', tier: 'accessory', group: 'bíceps', at: 's', pt: 'bíceps rosca halteres', hard: ['cotovelo'], note: 'peso de cada halter', alts: ['hammer_curl'], cues: ['Sem balançar o tronco; desce até ao fim.'] },
+  hammer_curl: { name: 'Hammer curls', kind: 'dumbbell', tier: 'accessory', group: 'bíceps', at: 's', pt: 'bíceps martelo rosca', hard: ['cotovelo'], note: 'peso de cada halter', alts: ['curl'], cues: ['Palmas viradas uma para a outra.'] },
+  // ---- Exercícios conhecidos que não estão no plano: servem para juntar a meio de um treino ----
+  chinup: {
+    name: 'Chin-ups', kind: 'bodyweight', tier: 'secondary', group: 'costas', at: 'se', pt: 'elevações supinadas bíceps', hard: ['cotovelo'], add: { mode: 'reps', sets: 3, min: 5, max: 10 },
+    note: 'palmas viradas para ti',
+    cues: ['Palmas viradas para ti, mãos à largura dos ombros.', 'Começa com os braços esticados e puxa os ombros para baixo antes de dobrar os braços.', 'Sobe até o queixo passar a barra e desce em 2 segundos até esticares os braços.', 'Puxa mais pelo bíceps do que as pull-ups. Se o cotovelo doer, deixa para outro dia.'],
+  },
+  scap_pull: {
+    name: 'Scapular pull-ups', kind: 'bodyweight', tier: 'accessory', group: 'skill', at: 'se', pt: 'elevações de omoplatas ombros', why: 'Ajuda no muscle-up: os dois ombros a descer por igual.', add: { mode: 'reps', sets: 3, min: 8, max: 12 },
+    note: 'braços sempre esticados, só mexem os ombros',
+    cues: ['Pendurado na barra, com os braços esticados do princípio ao fim.', 'Só mexem os ombros: puxa-os para baixo, longe das orelhas, e o corpo sobe uns centímetros.', 'Pausa de 1 s em cima e desce devagar.', 'Os dois ombros descem ao mesmo tempo e o mesmo caminho.'],
+  },
+  pushup: {
+    name: 'Push-ups', kind: 'bodyweight', tier: 'secondary', group: 'peito', at: 'se', pt: 'flexões', hard: ['pulso'], add: { mode: 'reps', sets: 3, min: 10, max: 20 },
+    cues: ['Mãos um pouco mais abertas do que os ombros, à altura do peito.', 'Corpo em linha reta da cabeça aos calcanhares, com a barriga e os glúteos apertados.', 'Desce até o peito quase tocar no chão, com os cotovelos a cerca de 45° do corpo, e sobe até esticares os braços.', 'Se o pulso incomodar, agarra duas barras baixas ou dois halteres no chão: o pulso fica direito.', 'Para ficar mais difícil, põe os pés num banco.'],
+  },
+  pike_pushup: {
+    name: 'Pike push-ups', kind: 'bodyweight', tier: 'secondary', group: 'ombros', at: 'se', pt: 'flexões ombros', hard: ['pulso', 'ombro'], add: { mode: 'reps', sets: 3, min: 6, max: 12 },
+    note: 'ancas altas, corpo em V invertido',
+    cues: ['Ancas bem altas, corpo em V invertido, braços e costas em linha.', 'Baixa a cabeça para um ponto um pouco à frente das mãos e empurra de volta.', 'Cotovelos a apontar para trás, não para os lados.', 'É o shoulder press sem pesos. Com os pés num banco fica mais difícil.'],
+  },
+  dip_support: {
+    name: 'Parallel bar support hold', kind: 'hold', tier: 'accessory', group: 'tríceps', at: 'se', pt: 'apoio nas paralelas', why: 'Ajuda no muscle-up: firmeza em cima da barra.', add: { mode: 'hold', sets: 3, seconds: 20, note: 'Braços esticados e ombros longe das orelhas. Regista os segundos que aguentaste.' },
+    note: 'em cima das paralelas, braços esticados',
+    cues: ['Em cima das barras paralelas, com os braços esticados.', 'Empurra as barras para baixo: ombros longe das orelhas e peito aberto.', 'Pernas juntas e corpo firme, sem balançar.', 'Dá estabilidade para os dips e para o topo do muscle-up.'],
+  },
+  l_sit: {
+    name: 'L-sit', kind: 'hold', tier: 'accessory', group: 'abdominais', at: 'se', pt: 'paralelas pernas esticadas', add: { mode: 'hold', sets: 3, seconds: 10, note: 'Nas barras paralelas. Regista os segundos que aguentaste.' },
+    note: 'nas paralelas, pernas à altura da anca',
+    cues: ['Nas barras paralelas, braços esticados e ombros longe das orelhas.', 'Levanta as pernas juntas e esticadas até ficarem à altura da anca.', 'Se não aguentas com as pernas esticadas, dobra os joelhos e vai esticando uma perna de cada vez.', 'Continua a respirar. Quando as pernas descerem, a série acabou.'],
+  },
+  knee_raise: {
+    name: 'Hanging knee raises', kind: 'bodyweight', tier: 'accessory', group: 'abdominais', at: 'se', pt: 'joelhos ao peito pendurado', add: { mode: 'reps', sets: 3, min: 10, max: 15 },
+    cues: ['Pendurado, com os ombros puxados um pouco para baixo.', 'Leva os joelhos ao peito, a enrolar a bacia para cima, e pausa 1 s.', 'Desce devagar, sem balançar.', 'É a versão mais fácil dos hanging leg raises.'],
+  },
+  hollow_hold: {
+    name: 'Hollow body hold', kind: 'hold', tier: 'accessory', group: 'abdominais', at: 'se', pt: 'prancha côncava chão', why: 'Ajuda no muscle-up: é a posição do corpo no balanço.', add: { mode: 'hold', sets: 3, seconds: 20, note: 'No chão, com a lombar sempre colada. Regista os segundos que aguentaste.' },
+    note: 'deitado, lombar colada ao chão',
+    cues: ['Deitado de costas, com a zona lombar colada ao chão o tempo todo.', 'Braços esticados atrás da cabeça e pernas juntas e esticadas, tudo uns centímetros acima do chão.', 'Se a lombar descolar, sobe um pouco as pernas.', 'É a posição do corpo no balanço do muscle-up.'],
+  },
+  plank: {
+    name: 'Plank', kind: 'hold', tier: 'accessory', group: 'abdominais', at: 'se', pt: 'prancha', add: { mode: 'hold', sets: 3, seconds: 45, note: 'Corpo em linha reta. Regista os segundos que aguentaste.' },
+    cues: ['Antebraços no chão, cotovelos por baixo dos ombros.', 'Corpo em linha reta, com a barriga e os glúteos apertados: a anca não sobe nem cai.', 'Continua a respirar. Quando a anca cair, a série acabou.'],
+  },
+  chest_press: { name: 'Machine chest press', kind: 'machine', tier: 'accessory', group: 'peito', at: 's', pt: 'máquina de peito press', cues: ['Ajusta o banco para as pegas ficarem à altura do meio do peito.', 'Omoplatas juntas e encostadas ao banco. Empurra até esticares os braços, sem os ombros irem à frente.', 'Volta devagar até sentires o peito a esticar.'] },
+  pec_deck: { name: 'Pec deck', kind: 'machine', tier: 'accessory', group: 'peito', at: 's', pt: 'máquina de aberturas peito voador', add: { mode: 'double', sets: 3, min: 10, max: 15 }, cues: ['Ajusta o banco para os braços ficarem à altura do peito.', 'Cotovelos um pouco dobrados e sempre no mesmo ângulo.', 'Junta as mãos à frente, pausa 1 s e abre devagar.'] },
+  cable_fly: { name: 'Cable flyes', kind: 'machine', tier: 'accessory', group: 'peito', at: 's', pt: 'aberturas polia cruzado', add: { mode: 'double', sets: 3, min: 10, max: 15 }, cues: ['Um pé à frente, para ficares estável.', 'Cotovelos um pouco dobrados: o movimento é só nos ombros, como um abraço.', 'Abre devagar até sentires o peito a esticar, sem as mãos passarem para trás dos ombros.'] },
+  ohp_bar: { name: 'Overhead press', kind: 'barbell', tier: 'secondary', group: 'ombros', at: 's', pt: 'press militar barra ombros', hard: ['pulso', 'ombro'], add: { mode: 'double', sets: 3, min: 5, max: 8 }, cues: ['Barra à altura das clavículas, mãos um pouco mais abertas do que os ombros.', 'Barriga e glúteos apertados, sem arquear a lombar.', 'Empurra a barra a direito, rente à cara, até ficar por cima da cabeça.', 'Pulsos direitos, com a barra por cima do antebraço.'] },
+  ohp_machine: { name: 'Machine shoulder press', kind: 'machine', tier: 'accessory', group: 'ombros', at: 's', pt: 'máquina de ombros press', hard: ['ombro'], cues: ['Ajusta o banco para as pegas ficarem à altura dos ombros.', 'Costas encostadas ao banco. Empurra até quase esticares os braços e desce devagar.'] },
+  shrug: { name: 'Dumbbell shrugs', kind: 'dumbbell', tier: 'accessory', group: 'ombros', at: 's', pt: 'encolhimentos trapézio halteres', note: 'peso de cada halter', add: { mode: 'double', sets: 3, min: 10, max: 15 }, cues: ['Halteres ao lado do corpo, braços esticados.', 'Sobe os ombros em direção às orelhas, pausa 1 s e desce devagar. Não rodes os ombros.'] },
+  cable_curl: { name: 'Cable curls', kind: 'machine', tier: 'accessory', group: 'bíceps', at: 's', pt: 'bíceps polia rosca', hard: ['cotovelo'], add: { mode: 'double', sets: 3, min: 10, max: 15 }, cues: ['Polia em baixo, cotovelos junto ao corpo e parados.', 'Sobe sem balançar o tronco e desce devagar até esticares os braços.'] },
+  preacher_curl: { name: 'Preacher curls', kind: 'machine', tier: 'accessory', group: 'bíceps', at: 's', pt: 'bíceps banco scott máquina', hard: ['cotovelo'], cues: ['Braços bem apoiados no banco, da axila ao cotovelo.', 'Desce devagar e não deixes cair no fim.'] },
+  cable_crunch: { name: 'Cable crunches', kind: 'machine', tier: 'accessory', group: 'abdominais', at: 's', pt: 'abdominais polia corda', add: { mode: 'double', sets: 3, min: 10, max: 15 }, cues: ['De joelhos, corda atrás da cabeça e ancas paradas.', 'Enrola a coluna a levar os cotovelos às coxas. Não é dobrar pela anca.', 'Volta devagar até sentires os abdominais a esticar.'] },
+  back_ext: { name: 'Back extensions', kind: 'bodyweight', tier: 'accessory', group: 'costas', at: 's', pt: 'lombar hiperextensões', add: { mode: 'reps', sets: 3, min: 10, max: 15 }, cues: ['Apoio logo abaixo da anca, para o tronco poder dobrar.', 'Sobe até o corpo ficar em linha reta, sem arquear para trás.', 'Desce devagar, com as costas direitas.'] },
+  lunge: { name: 'Walking lunges', kind: 'bodyweight', tier: 'accessory', group: 'pernas', at: 'se', pt: 'avanços passadas', note: 'reps de cada perna', add: { mode: 'reps', sets: 3, min: 8, max: 15 }, cues: ['Passo grande em frente e desce até o joelho de trás quase tocar no chão.', 'Tronco direito e joelho da frente na direção do pé.', 'Empurra com o pé da frente e segue com a outra perna.'] },
+  squat: { name: 'Squat', kind: 'barbell', tier: 'secondary', group: 'pernas', at: 's', pt: 'agachamento barra', add: { mode: 'double', sets: 3, min: 5, max: 8 }, cues: ['Barra apoiada nos trapézios, pés à largura dos ombros.', 'Desce com o peito para cima e os joelhos na direção dos pés, até a coxa ficar paralela ao chão.', 'Sobe a empurrar o chão com o pé todo. Usa as barras de segurança.'] },
+  rdl: { name: 'Romanian deadlift', kind: 'barbell', tier: 'secondary', group: 'pernas', at: 's', pt: 'peso morto romeno', add: { mode: 'double', sets: 3, min: 6, max: 10 }, cues: ['Barra junto às pernas, joelhos só um pouco dobrados.', 'Leva a anca para trás com as costas direitas, até sentires a parte de trás das coxas a esticar.', 'Sobe a empurrar a anca para a frente.'] },
+  leg_press: { name: 'Leg press', kind: 'machine', tier: 'accessory', group: 'pernas', at: 's', pt: 'prensa pernas', cues: ['Pés à largura dos ombros, a meio da plataforma.', 'Desce até os joelhos fazerem 90°, sem a lombar descolar do banco.', 'Empurra com o pé todo e não trances os joelhos em cima.'] },
+  leg_curl: { name: 'Leg curl', kind: 'machine', tier: 'accessory', group: 'pernas', at: 's', pt: 'isquiotibiais máquina', add: { mode: 'double', sets: 3, min: 10, max: 15 }, cues: ['Ajusta a máquina para o joelho ficar alinhado com o eixo.', 'Dobra até ao fim e volta em 2 a 3 segundos.'] },
+  leg_ext: { name: 'Leg extension', kind: 'machine', tier: 'accessory', group: 'pernas', at: 's', pt: 'quadríceps máquina', add: { mode: 'double', sets: 3, min: 10, max: 15 }, cues: ['Ajusta a máquina para o joelho ficar alinhado com o eixo.', 'Estica as pernas, pausa 1 s em cima e desce devagar.'] },
+  calf_raise: { name: 'Calf raises', kind: 'machine', tier: 'accessory', group: 'pernas', at: 's', pt: 'gémeos', add: { mode: 'double', sets: 3, min: 10, max: 20 }, cues: ['Pontas dos pés no degrau da máquina.', 'Sobe o mais alto que conseguires, pausa 1 s e desce até o calcanhar ficar abaixo do degrau.'] },
 };
 
 export const BAND_LEVELS = ['forte', 'média', 'leve'];
@@ -442,7 +514,7 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-export const APP_VERSION = '1.51.1';
+export const APP_VERSION = '1.52.0';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
@@ -617,6 +689,7 @@ export const GUIDE = [
 <p><strong>Se já fizeste os 4</strong>, a sexta e o fim de semana são opcionais: descansas, ou treinas se te apetecer. A app sugere o Supera C, que não junta mais trabalho de barra e poupa os cotovelos. Ao sábado o Supera abre das 9h às 20h30; ao domingo e nos feriados só das 9h às 14h.</p>
 <p><strong>Quando faltares</strong>, regista o motivo quando a app perguntar; fica no histórico. Nunca faças dois treinos no mesmo dia para compensar. Depois de uma pausa longa, a app baixa um pouco os pesos do supino.</p>
 <p><strong>Ordem dos treinos.</strong> No Supera alternas o A (pesado) e o B (volume); no Estádio, o 1 e o 2. A ordem nunca salta: segue sempre do último que fizeste em cada sítio. O C (paused bench press) é o treino extra: a app só o sugere quando já não te falta nenhum dos 4 da semana.</p>
+<p><strong>Juntar um exercício a meio do treino:</strong> carrega no + no topo do treino, ou nos botões do fim. A app sugere primeiro o que dá para fazer nesse sítio e o que falta ao treino desse dia: por exemplo, os parallel bar dips no Estádio, quando quase só tens séries a puxar. Não sugere o que está em pausa nem o que carrega uma zona em que marcaste dor nos últimos 7 dias, mas podes juntá-lo na mesma: estão lá todos, por músculo, e há uma pesquisa. O que fizeres conta para a progressão; se acabares por não o fazer, não fica por fazer.</p>
 <p><strong>Dias com pouco tempo:</strong> se só tiveres 20 minutos, vai ao Estádio fazer apenas o bloco de muscle-up. É melhor do que saltar o treino.</p>
 <p><strong>Supera A, pesado.</strong> Uma série principal de bench press de 3 reps a RPE 8 e depois 3 séries de 5, mais leves. As séries seguintes ajustam-se ao que fizeste na principal.</p>
 <p><strong>Supera B, volume.</strong> 4 séries de 6 a 8 reps. Quando fizeres 8 reps em todas, a app sobe 2,5 kg.</p>

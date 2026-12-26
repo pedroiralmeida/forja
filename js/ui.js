@@ -93,13 +93,13 @@ function coverPage(n) {
   for (const id of ['view', 'nav']) document.getElementById(id).inert = openModals > 0;
 }
 
-export function modal({ title = '', body = '', actions = [{ label: 'Fechar', value: null }], onMount, wide = false, autofocus = true } = {}) {
+export function modal({ title = '', body = '', actions = [{ label: 'Fechar', value: null }], onMount, wide = false, cls = '', autofocus = true } = {}) {
   return new Promise((resolve) => {
     const root = document.getElementById('modal-root');
     const wrap = document.createElement('div');
     wrap.className = 'modal-wrap';
     wrap.innerHTML = `
-      <div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+      <div class="modal ${wide ? 'wide' : ''} ${cls}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
         ${title ? `<h2 class="modal-title">${esc(title)}</h2>` : ''}
         <div class="modal-body">${body}</div>
         <div class="modal-actions">

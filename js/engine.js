@@ -1210,7 +1210,7 @@ function buildBenchTarget(slot, exId) {
 function buildDouble(slot, exId, deload) {
   const info = exInfo(exId);
   const inc = incFor(exId);
-  let hist = lastEntries(slot.id, exId);
+  let hist = slot.id.startsWith('X_') ? extraHistory(slot) : lastEntries(slot.id, exId);
   // O mesmo exercício no outro dia (A/B), com a mesma gama de reps, conta se for mais recente
   // (ex.: straight-arm pulldown feito no B a 10/12 e depois no A a 14/12)
   const lx = lastForExercise(exId);
@@ -1357,7 +1357,7 @@ function buildReps(slot, exId, deload) {
     bands = ws.map((x) => x.band || null);
     const used = [...new Set(bands.filter(Boolean))];
     if (used.length) note = `Da última vez usaste a banda de ${used.join(' e ')}. Se as reps saírem fáceis, experimenta uma mais leve ou sem banda. ${note}`;
-  }
+  } else if (exInfo(exId).kind === 'band') bands = [lastBand()];
   let n = slot.sets;
   if (deload) { n = deloadSets(slot.sets); reps = Array(n).fill(slot.min); note = 'Semana de deload: menos séries.'; }
   return { sets: Array.from({ length: n }, (_, i) => setObj('work', null, reps[i] ?? slot.min, { tReps: range, ...(bands[i] || bands[bands.length - 1] ? { band: bands[i] || bands[bands.length - 1] } : {}) })), note, target: `${n}×${range}` };
@@ -1505,7 +1505,7 @@ export function carryOverCandidates(place, todayExIds = []) {
       ...s.exercises.filter((e) => !e.sets.some((x) => x.done && x.kind !== 'warm')).map((e) => ({ ex: e.ex, slotId: e.slotId })),
     ];
     for (const m of missed) {
-      if (!m.slotId || seen.has(m.ex) || NO_CARRY.has(m.ex) || doneAfter(m.ex, s.date)) continue;
+      if (!m.slotId || m.slotId.startsWith('X_') || seen.has(m.ex) || NO_CARRY.has(m.ex) || doneAfter(m.ex, s.date)) continue;
       const slot = slotById(m.slotId);
       if (!slot) continue;
       seen.add(m.ex);
@@ -1572,11 +1572,194 @@ function applyEstadioOneOff(day, exercises, o) {
 
 export function slotById(slotId) {
   if (!slotId) return null;
+  if (slotId.startsWith('X_')) return extraSlot(slotId.slice(2)); // exercício juntado à mão a meio de um treino
   for (const d of Object.values(DAYS)) {
     const s = d.slots.find((x) => x.id === slotId);
     if (s) return s;
   }
   return null;
+}
+
+// ---------- Juntar exercícios a meio do treino ----------
+// Receita de um exercício juntado à mão: a do plano, se ele (ou uma variante) lá estiver, para a progressão continuar de
+// onde ia; senão a do catálogo (add) ou uma conforme o tipo. O id começa por X_, para não se confundir com os do plano.
+const ADD_DEFAULT = {
+  hold: { mode: 'hold', sets: 3, seconds: 20 },
+  bodyweight: { mode: 'reps', sets: 3, min: 6, max: 12 },
+  band: { mode: 'reps', sets: 3, min: 2, max: 3 },
+  weighted_bw: { mode: 'double', sets: 3, min: 4, max: 8, startAdded: 0 },
+  barbell: { mode: 'double', sets: 3, min: 6, max: 10 },
+  dumbbell: { mode: 'double', sets: 3, min: 8, max: 12 },
+  machine: { mode: 'double', sets: 3, min: 8, max: 12 },
+};
+const PLAN_SLOTS = Object.values(DAYS).flatMap((d) => d.slots.filter((x) => x.ex && ['double', 'reps', 'hold'].includes(x.mode)).map((x) => ({ ...x, place: d.place })));
+
+function extraSlot(ex, place) {
+  const info = EX[ex];
+  if (!info) return null;
+  const inPlan = (id) => PLAN_SLOTS.find((x) => x.ex === id && x.place === place) || PLAN_SLOTS.find((x) => x.ex === id);
+  const own = inPlan(ex);
+  const like = own || info.add || (info.alts || []).map(inPlan).find(Boolean) || ADD_DEFAULT[info.kind];
+  const { mode, sets, min, max, seconds, progress, startPct, startAdded } = like;
+  const note = own || info.add ? like.note : '';
+  return { id: `X_${ex}`, ex, mode, sets: Math.min(3, sets), min, max, seconds, progress, startPct: own || info.add ? startPct : undefined, startAdded, note };
+}
+
+// Progressão de um exercício juntado à mão: conta o que fizeste dele em qualquer treino com a mesma gama de reps
+// (sem semanas de deload), do mais recente para o mais antigo
+function extraHistory(slot) {
+  return entriesOf(slot.ex).filter(({ session, entry, sets }) => {
+    const like = slotById(entry.slotId);
+    return !session.deload && !entry.otherMachine && sets.length && like && like.mode === 'double' && like.min === slot.min && like.max === slot.max;
+  });
+}
+
+const placeOfDay = (session) => (DAYS[session.day] && DAYS[session.day].place) || 'supera';
+
+// Zonas com dor marcada há pouco: nos treinos dos últimos 7 dias, até ao último em que marcaste "nenhuma"
+export function soreSpots(iso = todayISO()) {
+  const out = new Set();
+  for (const x of sessionsBetween(addDays(iso, -7), iso)) {
+    const pain = (x.feedback && x.feedback.pain) || [];
+    if (pain.includes('nenhuma')) break;
+    pain.forEach((v) => out.add(v));
+  }
+  return out;
+}
+const soreIn = (ex, sore) => (EX[ex].hard || []).filter((v) => sore.has(v));
+
+// O exercício pronto a entrar no treino, com séries, reps e peso calculados como os do plano
+export function extraEntry(ex, session) {
+  const [e] = buildEntry(extraSlot(ex, placeOfDay(session)), session.deload);
+  const paused = pausedInfo(ex);
+  const sore = soreIn(ex, soreSpots(session.date));
+  const warn = paused ? `Em pausa ${paused.until ? `até ${fmtDate(paused.until)} (${paused.reason})` : paused.reason}.` : '';
+  const care = sore.length ? `Marcaste dor no ${sore.join(' e no ')} há pouco: se passar de 2 em 10, para.` : '';
+  // "Primeira vez" só se for mesmo: pode só haver registos numa semana de deload ou com outra gama de reps
+  const last = e.note.startsWith('Primeira vez') && lastForExercise(ex);
+  const note = last ? `Última vez (${fmtDate(last.session.date)}): ${workSets(last.entry).map((x) => `${x.w ? `${fmtNum(x.w)} kg × ` : ''}${x.reps}`).join(', ')}.` : e.note;
+  return { ...e, key: uid(), added: true, note: [warn, care, note].filter(Boolean).join(' ') };
+}
+
+// Um exercício escrito à mão, com as séries da última vez que o fizeste (se já o fizeste)
+export function customEntry(name, session) {
+  const last = customNames().find((x) => x.name.toLowerCase() === name.toLowerCase());
+  const n = session.deload ? deloadSets(3) : 3;
+  const sets = Array.from({ length: n }, (_, i) => { const p = last && (last.sets[i] || last.sets[last.sets.length - 1]); return setObj('work', p ? p.w ?? null : null, p ? p.reps : null); });
+  return { key: uid(), slotId: null, ex: 'custom', name: last ? last.name : name, mode: 'free', target: '', added: true, note: '', sets };
+}
+
+// Os exercícios que já escreveste à mão, do mais recente para o mais antigo
+export function customNames() {
+  const seen = new Map();
+  for (const { session, entry, sets } of entriesOf('custom')) {
+    const k = (entry.name || '').toLowerCase();
+    if (k && sets.length && !seen.has(k)) seen.set(k, { name: entry.name, date: session.date, sets, place: placeOfDay(session) });
+  }
+  return [...seen.values()];
+}
+
+// Onde entra: depois do que já começaste, e antes dos abdominais e da pegada que ainda faltam (que são para o fim)
+export function extraPosition(session, ex) {
+  const rank = (id, entry) => {
+    const x = exInfo(id, entry);
+    return x.group === 'pegada' ? 5 : x.group === 'abdominais' ? 4 : { main: 1, secondary: 2, skill: 2 }[x.tier] || 3;
+  };
+  const list_ = session.exercises;
+  const started = list_.findLastIndex((e) => e.sets.some((x) => x.done));
+  const mine = rank(ex);
+  let i = list_.length;
+  while (i - 1 > started && rank(list_[i - 1].ex, list_[i - 1]) > mine) i--;
+  return i;
+}
+
+const PUSH = new Set(['dips', 'sbd', 'bench_close', 'dip_support', 'pike_pushup', 'ohp_db', 'ohp_bar', 'ohp_machine']);
+const isPush = (id) => PUSH.has(id) || EX[id].group === 'peito';
+const isPull = (id) => EX[id].group === 'costas' && id !== 'back_ext';
+// Variantes do mesmo exercício: com uma no treino, a outra acrescenta pouco
+const VARIANTS = [
+  ['bench', 'bench_paused', 'bench_close'], ['row', 'row_db', 'row_chest'], ['curl', 'hammer_curl', 'cable_curl', 'preacher_curl'],
+  ['pullup', 'pullup_slow', 'archer_pull', 'weighted_pullup', 'chinup', 'c2b', 'explosive_pull', 'waist_pull'],
+  ['lateral_raise', 'lateral_cable', 'lateral_machine'], ['triceps_pushdown', 'triceps_overhead'], ['hanging_leg_raise', 'toes_to_bar', 'knee_raise'],
+];
+
+// O que se pode juntar a este treino. Cada ideia: { ex, name, group, here (faz-se neste sítio), why, last, target, sore, paused }
+//   top   os sugeridos, do melhor para o pior: só exercícios que se fazem neste sítio, que ainda não estão no treino, que não
+//         estão em pausa e que não carregam uma zona com dor marcada há pouco. Pernas nunca (não estão no plano dele)
+//   all   todos, para a lista e para a pesquisa
+export function exerciseIdeas(session) {
+  const place = placeOfDay(session);
+  const at = place === 'estadio' ? 'no Estádio' : 'no Supera';
+  const iso = session.date;
+  const sore = soreSpots(iso);
+  const inside = new Set(session.exercises.map((e) => e.ex));
+  const started = session.exercises.some((e) => e.sets.some((x) => x.done));
+  const count = { push: 0, pull: 0 };
+  const groups = {};
+  for (const e of session.exercises) {
+    if (!EX[e.ex]) continue;
+    const n = e.sets.filter((x) => x.kind !== 'warm').length;
+    if (isPush(e.ex)) count.push += n;
+    if (isPull(e.ex)) count.pull += n;
+    groups[EX[e.ex].group] = (groups[EX[e.ex].group] || 0) + 1;
+  }
+  const before = (ex) => entriesOf(ex).filter(({ session: x, sets }) => sets.length && x.id !== session.id && x.date <= iso);
+  const past = Object.fromEntries(Object.keys(EX).map((ex) => [ex, before(ex)]));
+  // Há quantos dias trabalhaste cada grupo de músculos
+  const rested = {};
+  for (const [ex, hits] of Object.entries(past)) {
+    if (!hits.length) continue;
+    const d = daysBetween(hits[0].session.date, iso);
+    const g = EX[ex].group;
+    if (rested[g] === undefined || d < rested[g]) rested[g] = d;
+  }
+  const carried = new Map(carryOverCandidates(place, [...inside]).map(({ slot, from }) => [slotEx(slot), from.date]));
+  const tomorrow = upcomingPlan(iso, 1).find((u) => u.place);
+  const next = new Set(tomorrow ? DAYS[tomorrow.day].slots.map((x) => x.ex) : []);
+
+  const all = Object.entries(EX).map(([ex, x]) => {
+    const hits = past[ex];
+    const hereTimes = hits.filter(({ session: q }) => placeOfDay(q) === place).length;
+    const addedHere = hits.filter(({ session: q, entry }) => entry.added && placeOfDay(q) === place);
+    const slot = extraSlot(ex, place);
+    const n = session.deload ? deloadSets(slot.sets) : slot.sets;
+    const idea = {
+      ex, name: x.name, group: x.group, pt: x.pt, here: x.at.includes(place[0]) || hereTimes > 0, inside: inside.has(ex),
+      last: hits.length ? { date: hits[0].session.date, entry: hits[0].entry } : null, sore: soreIn(ex, sore), paused: pausedInfo(ex),
+      target: slot.mode === 'hold' ? `${slot.sets}×${slot.seconds} s` : `${n}×${slot.min === slot.max ? slot.min : `${slot.min}–${slot.max}`}`, points: 0, why: '',
+    };
+    // Manda o motivo mais forte; os outros não se somam, para um exercício conhecido valer mais do que um que nunca fizeste
+    let need = 0;
+    const reason = (pts, why) => { if (pts > need) { need = pts; idea.why = why; } };
+    if (carried.has(ex)) reason(6, `Ficou por fazer a ${fmtDate(carried.get(ex))}.`);
+    if (isPush(ex) && count.pull > 2 * count.push) reason(5, count.push ? `Hoje tens ${count.pull} séries a puxar e só ${count.push} a empurrar.` : 'Hoje só tens séries a puxar: este empurra.');
+    if (isPull(ex) && count.push > 2 * count.pull) reason(5, count.pull ? `Hoje tens ${count.push} séries a empurrar e só ${count.pull} a puxar.` : 'Hoje só tens séries a empurrar: este puxa.');
+    if (!groups[x.group] && !['pegada', 'skill'].includes(x.group)) {
+      const d = rested[x.group];
+      const g = x.group.replace(/^./, (c) => c.toUpperCase());
+      reason(d === undefined || d >= 7 ? 4 : 1.5, `${g}: este treino não tem${d >= 7 ? ` e há ${d} dias que não fazes` : ''}.`);
+    }
+    if (addedHere.length) reason(3, `Já o juntaste ${at} a ${fmtDate(addedHere[0].session.date)}.`);
+    if (x.why) reason(2, x.why);
+    if (hereTimes) reason(1, `Já o fizeste ${hereTimes === 1 ? 'uma vez' : `${hereTimes} vezes`} ${at}.`);
+    idea.points = need + (hereTimes ? 2 + Math.min(0.9, hereTimes / 20) : hits.length ? 1.8 : 0) + Math.min(3, addedHere.length * 1.5)
+      - (groups[x.group] >= 2 || VARIANTS.some((v) => v.includes(ex) && v.some((o) => o !== ex && inside.has(o))) ? 3 : 0)
+      - (x.tier === 'skill' && started ? 3 : 0) // técnica é para o início, fresco
+      - (x.group === 'pegada' ? 2 : 0)
+      - (next.has(ex) || (hits.length && daysBetween(hits[0].session.date, iso) <= 1) ? 2 : 0); // foi ontem ou é amanhã
+    return idea;
+  });
+
+  const top = [];
+  const perGroup = {};
+  for (const i of all.filter((q) => q.here && !q.inside && !q.paused && !q.sore.length && q.group !== 'pernas' && q.points >= 2 && q.why)
+    .sort((a, b) => b.points - a.points || (b.last ? 1 : 0) - (a.last ? 1 : 0) || byText(b.last ? b.last.date : '', a.last ? a.last.date : ''))) {
+    if ((perGroup[i.group] || 0) >= 2 || VARIANTS.some((v) => v.includes(i.ex) && top.some((t) => v.includes(t.ex)))) continue;
+    perGroup[i.group] = (perGroup[i.group] || 0) + 1;
+    top.push(i);
+    if (top.length === 5) break;
+  }
+  return { place, top, all, sore: [...sore].filter((v) => v !== 'outro') };
 }
 
 // Tempo estimado do treino
