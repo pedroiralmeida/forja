@@ -1,5 +1,5 @@
 // Treino em curso, edição de sessões passadas e detalhe de uma sessão
-import { EX, DAYS, BAND_LEVELS, PAIN_SPOTS, CONDITIONS, PLACES } from './data.js';
+import { EX, DAYS, BAND_LEVELS, PAIN_SPOTS, CONDITIONS, PLACES, WEEKDAYS } from './data.js';
 import * as E from './engine.js';
 import { local, persistLocal, put, get, remove, syncNow, list, fetchRepoBlob, setSettings, whenSaved } from './store.js';
 import {
@@ -7,7 +7,7 @@ import {
 } from './ui.js';
 import { barbellSVG, platesFor, plateText } from './plates.js';
 import { resetChosenDay } from './view-today.js';
-import { esc, fmtNum, fmt1, fmtDate, fmtDateLong, fmtDuration, parseNum, now, debounce, todayISO } from './util.js';
+import { esc, fmtNum, fmt1, fmtDate, fmtDateLong, fmtDuration, parseNum, now, debounce, todayISO, weekday } from './util.js';
 
 const RPES = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10];
 let editing = null; // cópia de uma sessão passada em edição
@@ -161,6 +161,32 @@ function howToSets(session) {
   </details>`;
 }
 
+// Tentativa combinada (entry.attempt, ver BENCH_NEXT_TOP): a seguir ao último aquecimento, a app pergunta pelo pulso, e é a
+// resposta que decide se a série pesada se faz hoje
+function wristAsk(entry, session) {
+  const a = entry.attempt;
+  if (!a || !a.wrist || entry.sets.some((x) => x.kind === 'top' && x.done)) return '';
+  const check = entry.sets.findLast((x) => x.kind === 'warm');
+  const kg = `${fmtNum(a.w)} kg`;
+  const to = entry.wrist === 'stop' ? E.attemptMovesTo(a, session.date) : null;
+  const text = {
+    ok: `Podes fazer os <strong>${kg} × ${a.reps}</strong>, com spotter. Descansa 3 minutos antes.`,
+    stop: `Hoje não faças os ${kg}. ${to ? `Passam para <strong>${WEEKDAYS[weekday(to)].toLowerCase()}, ${fmtDate(to)}</strong>.` : `Até ${fmtDate(a.until)} já não há outro Supera no plano: ficam para quando o pulso estiver bem.`} O resto do bench press, só se o pulso não passar de ${a.wrist} em 10.`,
+  }[entry.wrist] || '';
+  return `<div class="ask ${entry.wrist || (check && check.done ? 'now' : '')}" role="group" aria-label="Pulso">
+    <p><strong>Pulso nos ${fmtNum(a.check)} kg: quanto incomodou, de 0 a 10?</strong></p>
+    <div class="chips">${[['ok', `Até ${a.wrist}`], ['stop', `${a.wrist + 1} ou mais`]].map(([v, label]) => `<button class="chip ${entry.wrist === v ? 'on' : ''}" data-act="wrist" data-v="${v}" aria-pressed="${entry.wrist === v}">${label}</button>`).join('')}</div>
+    ${text ? `<p>${text}</p>` : ''}
+  </div>`;
+}
+
+// No resumo de um treino: a tentativa que o pulso travou
+export function attemptNote(entry) {
+  const a = entry.attempt;
+  if (!a || entry.wrist !== 'stop' || entry.sets.some((x) => x.kind === 'top')) return '';
+  return `<p class="muted small">Pulso a ${a.wrist + 1} ou mais em 10 nos ${fmtNum(a.check)} kg: os ${fmtNum(a.w)} kg ficaram para outro dia.</p>`;
+}
+
 function entryCard(entry, ei, session, mode) {
   const info = E.exInfo(entry.ex, entry);
   const kind = info.kind;
@@ -174,6 +200,8 @@ function entryCard(entry, ei, session, mode) {
   const allDone = entry.sets.length && entry.sets.every((s) => s.done);
   const tgtRpe = firstWork && firstWork.tRPE ? `, RPE ${fmtNum(firstWork.tRPE)}` : '';
   const plates = showBar ? platesFor(firstWork.w, S.bar, S.plates) : null;
+  const ask = mode === 'active' ? wristAsk(entry, session) : '';
+  const askAfter = entry.sets.findLastIndex((s) => s.kind === 'warm');
   return `<section class="ex-card ${allDone ? 'all-done' : ''}" data-card="${ei}">
     <header class="ex-head">
       <div class="ex-title">
@@ -204,7 +232,7 @@ function entryCard(entry, ei, session, mode) {
     ${showBar ? `<div class="ex-bar">${barbellSVG(plates)}<span class="plate-text">${esc(plateText(plates))}</span></div>` : ''}
     <div class="sets">
       <div class="set set-head" aria-hidden="true"><span>Série</span><span>${kind === 'band' ? 'Banda' : kind === 'bodyweight' || kind === 'hold' ? '' : 'Peso'}</span><span>${kind === 'hold' ? 'Segundos' : 'Reps'}</span><span>${kind === 'hold' ? '' : 'RPE'}</span><span></span></div>
-      ${entry.sets.map((s, si) => setRow(entry, s, si, ei, labels[si], kind)).join('')}
+      ${askAfter < 0 ? ask : ''}${entry.sets.map((s, si) => setRow(entry, s, si, ei, labels[si], kind) + (si === askAfter ? ask : '')).join('')}
     </div>
     <div class="ex-foot">
       <button class="btn ghost small" data-act="add-set">${icons.plus} Série</button>
@@ -369,7 +397,8 @@ export function renderWorkout(root, { mode = 'active', id } = {}) {
           unlockAudio();
           const remaining = session.exercises.some((x) => x.sets.some((y) => !y.done));
           if (remaining && s.kind !== 'warm') startRest(E.restFor(entry.ex), info.name);
-          else if (remaining && s.kind === 'warm') startRest(60, 'aquecimento');
+          // Antes de uma tentativa perto do máximo descansa-se mais do que entre aquecimentos
+          else if (remaining && s.kind === 'warm') startRest(entry.attempt && s.w >= entry.attempt.check ? 180 : 60, 'aquecimento');
         }
         if (entry.mode === 'top_backoff' && s.kind === 'top') {
           const slot = E.slotById(entry.slotId);
@@ -386,6 +415,10 @@ export function renderWorkout(root, { mode = 'active', id } = {}) {
       } else {
         s.done = false;
       }
+      save(mode);
+      redrawCard(ei);
+    } else if (act === 'wrist') {
+      E.answerWrist(entry, btn.dataset.v);
       save(mode);
       redrawCard(ei);
     } else if (act === 'add-set') {
@@ -583,7 +616,7 @@ function cleanSession(session) {
     .filter((e) => {
       if (e.sets.length) return true;
       if (e.added) return false; // juntado à mão e não feito: não fazia parte do plano, por isso não fica "por fazer"
-      skippedEx.push({ ex: e.ex, slotId: e.slotId || null, name: e.name, target: e.target, prescribed: e.prescribed || null });
+      skippedEx.push({ ex: e.ex, slotId: e.slotId || null, name: e.name, target: e.target, prescribed: e.prescribed || null, ...(e.wrist ? { wrist: e.wrist } : {}) });
       return false;
     });
   if (skippedEx.length) c.skippedExercises = [...(c.skippedExercises || []), ...skippedEx];
@@ -754,6 +787,7 @@ export function renderSession(root, { id, fresh }) {
         <div class="sess-ex">
           <h3>${esc(E.exInfo(e.ex, e).name)}</h3>
           <p class="sess-sets num">${e.sets.filter((x) => x.kind !== 'warm').map((x) => `<span class="${x.kind === 'top' ? 'top' : ''}">${esc(setLine(e.ex, x, e))}</span>`).join('')}</p>
+          ${attemptNote(e)}
         </div>`).join('')}
       ${s.notes ? `<p class="sess-notes">${esc(s.notes)}</p>` : ''}
     </section>

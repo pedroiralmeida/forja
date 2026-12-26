@@ -1084,8 +1084,9 @@ function buildTopBackoff(slot, exId, deload) {
   const bt = BENCH_TARGET && slot.id === BENCH_TARGET.slot ? BENCH_TARGET : null;
   // Objetivo dos 80 × 3 já cumprido: não volta a aparecer na nota
   if (bt && !benchTargetDone()) note += ` Objetivo: ${fmtNum(bt.w)} kg × ${bt.reps}. Quando fizeres ${fmtNum(bt.triggerW)} kg × ${slot.topReps} com RPE ${fmtNum(bt.triggerRpe)} ou menos, o Supera A seguinte é o dia dos ${fmtNum(bt.w)} × ${bt.reps}.`;
-  if (hist.length) {
-    const t = workSets(hist[0].entry).find((s) => s.kind === 'top');
+  {
+    // A última série principal: normalmente a do último Supera A, mas pode ter havido um sem ela (o pulso, ou supino pesado na véspera)
+    const t = hist.flatMap((h) => workSets(h.entry)).find((s) => s.kind === 'top');
     if (t) {
       const r = t.rpe ?? 9;
       let cap = t.w + (r <= 7 ? 2 * inc : inc);
@@ -1104,7 +1105,8 @@ function buildTopBackoff(slot, exId, deload) {
         note = t.reps >= bt.reps
           ? `Da última vez fizeste os ${fmtNum(bt.w)} kg × ${t.reps}. Série principal de ${slot.topReps} reps a RPE ${slot.topRPE}; as séries seguintes ajustam-se ao que fizeres nela.`
           : `Da última vez tentaste os ${fmtNum(bt.w)} kg × ${bt.reps} e saíram ${t.reps}. Série principal de ${slot.topReps} reps a RPE ${slot.topRPE}: quando fizeres ${fmtNum(bt.triggerW)} × ${slot.topReps} com RPE ${fmtNum(bt.triggerRpe)} ou menos, tentas outra vez.`;
-      } else if (t.reps < slot.topReps && r >= 9.5) note = `Da última vez a série principal custou muito: repete ${fmtNum(top)} kg com boa técnica.`;
+      } else if (Number(t.tReps) < slot.topReps) note = `Da última vez a série principal foi ${fmtNum(t.w)} kg × ${t.reps}. Hoje voltas às séries de ${slot.topReps}. ${note}`; // tentativa combinada, com menos reps
+      else if (t.reps < slot.topReps && r >= 9.5) note = `Da última vez a série principal custou muito: repete ${fmtNum(top)} kg com boa técnica.`;
       else if (t.reps >= slot.topReps && r > slot.topRPE && Math.abs(top - t.w) < 0.01) note = `Da última vez fizeste ${fmtNum(t.w)} kg × ${t.reps} com RPE ${fmtNum(r)}: hoje repetes o peso e o objetivo é sair mais fácil, a RPE ${slot.topRPE}. ${note}`;
     }
   }
@@ -1125,12 +1127,19 @@ function buildTopBackoff(slot, exId, deload) {
   return { sets: [...warmups(exId, firstW, deload ? false : 'top'), ...sets], note, target: deload ? `${sets.length}×${slot.backReps}` : `1×${slot.topReps} @ RPE ${slot.topRPE} + ${slot.backSets}×${slot.backReps}` };
 }
 
-// Série principal combinada (BENCH_NEXT_TOP): primeiro Supera A entre from e until, enquanto não houver
-// esse treino registado
+// Tentativa combinada (BENCH_NEXT_TOP): é a série principal do primeiro Supera A entre from e until, enquanto não estiver feita.
+// Se nesse dia o pulso a travou (a pergunta a seguir ao último aquecimento: entry.wrist === 'stop'), passa para o treino seguinte
+// com bench press, seja o A ou o B
+const nextTopState = () => cached('nextTopState', () => {
+  const o = BENCH_NEXT_TOP;
+  const tries = sessions().filter((s) => s.date >= o.from).flatMap((s) => [...s.exercises, ...(s.skippedExercises || [])]).filter((e) => e.slotId === o.slot);
+  if (tries.some((e) => workSets(e).some((x) => x.kind === 'top'))) return 'feita';
+  return tries.some((e) => e.wrist === 'stop') ? 'adiada' : 'por fazer';
+});
 export function benchNextTopDue(slot, iso = planToday()) {
   const o = BENCH_NEXT_TOP;
-  if (!o || slot.id !== o.slot || iso < o.from || iso > o.until) return false;
-  return !cached('nextTopDone', () => sessions().some((s) => s.date >= o.from && s.exercises.some((e) => e.slotId === o.slot && workSets(e).some((x) => x.kind === 'top'))));
+  if (!o || iso < o.from || iso > o.until) return false;
+  return slot.id === o.slot ? nextTopState() !== 'feita' : nextTopState() === 'adiada';
 }
 
 function buildBenchNextTop(slot, exId, o) {
@@ -1146,10 +1155,44 @@ function buildBenchNextTop(slot, exId, o) {
     ...Array.from({ length: slot.backSets }, () => setObj('back', back, slot.backReps, { tReps: `${slot.backReps}`, tRPE: slot.backRPE, auto: true })),
   ];
   const note = `Hoje a série principal é ${fmtNum(o.w)} kg × ${o.reps}, perto do máximo (RPE ${fmtNum(o.rpe)}), com alguém a ajudar (spotter). `
-    + `O último aquecimento, ${fmtNum(o.check)} kg × 1, decide: se subir rápido, vais aos ${fmtNum(o.w)} kg; se sair pesado, a série principal passa a ${fmtNum(o.fallback)} kg. `
+    + (o.wrist ? 'Põe as fitas nos pulsos já nos últimos aquecimentos e a barra na base da palma, por cima do antebraço. ' : '')
+    + `O último aquecimento, ${fmtNum(o.check)} kg × 1, decide: se subir rápido${o.wrist ? ' e o pulso estiver bem' : ''}, vais aos ${fmtNum(o.w)} kg; se sair pesado, a série principal passa a ${fmtNum(o.fallback)} kg. `
     + (o.reps > 1 ? `Se a 2.ª rep sair muito lenta, para aí: ${fmtNum(o.w)} × 2 também conta. ` : `É uma rep só: monta-te com calma, desce controlado e empurra com tudo. Se a barra parar, o spotter ajuda. `)
-    + `Descansa 4 a 5 minutos antes das ${slot.backSets} séries de ${slot.backReps}, que se ajustam ao que fizeres na principal. Filma a série principal de lado, à altura do banco.${o.music ? ` Música para esta série: ${o.music}.` : ''}`;
-  return { sets: [...warm, ...sets], note, target: `1×${o.reps} a ${fmtNum(o.w)} kg + ${slot.backSets}×${slot.backReps}` };
+    + (slot.backSets ? `Descansa 4 a 5 minutos antes das ${slot.backSets} séries de ${slot.backReps}, que se ajustam ao que fizeres na principal. ` : '')
+    + `Filma a série principal de lado, à altura do banco.${o.music ? ` Música para esta série: ${o.music}.` : ''}`;
+  return { sets: [...warm, ...sets], note, target: attemptTarget(o, slot.backSets ? `${slot.backSets}×${slot.backReps}` : ''), attempt: { w: o.w, reps: o.reps, rpe: o.rpe, check: o.check, wrist: o.wrist, until: o.until } };
+}
+const attemptTarget = (a, rest) => [`1×${a.reps} a ${fmtNum(a.w)} kg`, rest].filter(Boolean).join(' + ');
+
+// A tentativa que o pulso travou, no treino seguinte com bench press: vem antes das séries de volume, com o seu aquecimento
+function addMovedAttempt(exercises) {
+  const i = exercises.findIndex((e) => e.ex === 'bench' && e.slotId !== BENCH_NEXT_TOP?.slot && benchNextTopDue(slotById(e.slotId)));
+  if (i < 0) return exercises;
+  const [first] = buildEntry({ ...slotById(BENCH_NEXT_TOP.slot), backSets: 0 }, false);
+  if (!first.attempt) return exercises;
+  const { min, max } = slotById(exercises[i].slotId);
+  const volume = { ...exercises[i], sets: exercises[i].sets.filter((x) => x.kind !== 'warm'), note: `Se fizeres os ${fmtNum(first.attempt.w)} kg antes, é normal saírem menos reps aqui: entre ${min} e ${max} está bem. ${exercises[i].note}` };
+  return [...exercises.slice(0, i), first, volume, ...exercises.slice(i + 1)];
+}
+
+// Resposta à pergunta do pulso: com 'stop' a série pesada sai do treino de hoje; com 'ok' volta a entrar
+export function answerWrist(entry, answer) {
+  const a = entry.attempt;
+  entry.wrist = answer;
+  const rest = entry.target.replace(attemptTarget(a), '').replace(/^ \+ /, '');
+  if (answer === 'stop') {
+    entry.sets = entry.sets.filter((x) => x.kind !== 'top' || x.done);
+    entry.target = rest;
+  } else {
+    entry.target = attemptTarget(a, rest);
+    if (!entry.sets.some((x) => x.kind === 'top')) entry.sets.splice(entry.sets.findLastIndex((x) => x.kind === 'warm') + 1, 0, setObj('top', a.w, a.reps, { tReps: `${a.reps}`, tRPE: a.rpe }));
+  }
+}
+
+// Para que dia passa a tentativa: o próximo Supera A ou B, se for até ao dia combinado
+export function attemptMovesTo(attempt, iso) {
+  const u = upcomingPlan(iso, 7).find((x) => x.place === 'supera' && x.date <= attempt.until);
+  return u ? u.date : null;
 }
 
 // Dia dos 80 × 3 (BENCH_TARGET): a série principal do último Supera A chegou ao gatilho e ainda não houve tentativa depois disso
@@ -1439,7 +1482,7 @@ export function buildEntry(slot, deload) {
   else if (slot.mode === 'hold') r = buildHold(slot);
   else if (slot.mode === 'rm_test') r = buildRmTest(slot, exId);
   else r = buildDouble(slot, exId, deload);
-  return [{ key: slot.id, slotId: slot.id, ex: exId, mode: slot.mode, target: r.target, note: r.note, sets: r.sets, prescribed: prescribedOf(r.sets) }];
+  return [{ key: slot.id, slotId: slot.id, ex: exId, mode: slot.mode, target: r.target, note: r.note, sets: r.sets, prescribed: prescribedOf(r.sets), ...(r.attempt ? { attempt: r.attempt } : {}) }];
 }
 
 // Pausa por causa do cotovelo: olha para os treinos do Estádio desde o início da pausa
@@ -1482,7 +1525,7 @@ function buildSessionFor(day, deload) {
   const tpl = DAYS[day];
   let exercises = tpl.slots.filter((slot) => !pausedInfo(slot.ex)).flatMap((slot) => buildEntry(slot, deload));
   if (tpl.place === 'estadio' && ESTADIO_ONE_OFF && ESTADIO_ONE_OFF.date === planToday()) exercises = applyEstadioOneOff(day, exercises, ESTADIO_ONE_OFF);
-  if (!deload && !tpl.manual) exercises = addCarryOver(tpl.place, exercises);
+  if (!deload && !tpl.manual) exercises = addCarryOver(tpl.place, addMovedAttempt(exercises));
   return { id: uid(), day, date: planToday(), startedAt: now(), deload, notes: '', exercises };
 }
 
@@ -2069,6 +2112,12 @@ export function proteinTarget() {
 
 export function habitsFor(iso) {
   return get('habits', iso) || { date: iso, protein: 0, creatine: false, sleep: null, shake: false };
+}
+
+// Dias da semana de iso em que marcaste recuperação ativa (habits.recovery: 'casa' ou 'gym'). Não conta como treino
+export function recoveryDays(iso = todayISO()) {
+  const from = weekStart(iso);
+  return Array.from({ length: 7 }, (_, i) => addDays(from, i)).filter((d) => habitsFor(d).recovery);
 }
 
 // Sono em 3 níveis: menos de 7 h, entre 7 e 8 h, 8 h ou mais. Vem do botão do Hoje (sleepBand)

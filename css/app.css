@@ -453,6 +453,24 @@ body.has-rest #toast-root { bottom: calc(var(--nav-h) + 80px + env(safe-area-ins
 .choice { text-align: left; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; font-weight: 600; }
 .choice.on { border-color: var(--yellow); }
 
+/* Recuperação ativa nos dias livres */
+.recovery .rec-opt { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.recovery .rec-opt:last-child { padding-bottom: 0; }
+.recovery .rec-opt strong { font-size: 17px; }
+.recovery .rec-opt ul { grid-column: 1 / -1; margin: 0; padding-left: 18px; font-size: 15px; color: var(--ink-2); }
+.recovery .rec-opt li { margin: 3px 0; }
+.recovery > p { margin: 8px 0 12px; }
+.recovery summary { cursor: pointer; color: var(--link); font-weight: 600; padding: 4px 0 10px; }
+
+/* Pergunta que decide a série a seguir (pulso antes dos 90 kg) */
+.ask { margin: 8px 0; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); font-size: 15px; }
+.ask.now { border-color: var(--yellow); }
+.ask p { margin: 0; }
+.ask .chips { margin: 10px 0 0; gap: 8px; }
+.ask .chip { min-height: 44px; padding: 8px 18px; background: var(--surface); border-color: var(--line); }
+.ask .chip.on { background: var(--yellow); border-color: var(--yellow); }
+.ask .chips + p { margin-top: 10px; }
+
 .add-panel { margin: 18px 0 14px; }
 .add-panel h3 { font-size: 20px; margin-bottom: 10px; }
 .add-panel .chips { margin-bottom: 12px; }

@@ -1,11 +1,11 @@
 // Ecrã "Hoje" e configuração inicial
-import { DAYS, PLACES, MU_STAGES, MISS_REASONS, WEEKDAYS } from './data.js';
+import { DAYS, PLACES, MU_STAGES, MISS_REASONS, WEEKDAYS, RECOVERY } from './data.js';
 import * as E from './engine.js';
 import { local, put, get, setSettings, persistLocal, remove, syncNow } from './store.js';
 import { icons, navigate, rerender, toast, header, segmented, requestWakeLock, modal, confirmDialog, stopRest, releaseWakeLock, applyPendingUpdate } from './ui.js';
 import { barbellSVG, platesFor, plateText } from './plates.js';
 import { proteinBlock, bindProtein } from './protein.js';
-import { setLine, sessionMeta } from './view-workout.js';
+import { setLine, sessionMeta, attemptNote } from './view-workout.js';
 import { mealsPanel, bindMeals, logDay, daySwitch, dayWord, cavalaWeek } from './meals.js';
 import { esc, fmtNum, fmt1, fmtDateLong, fmtDate, todayISO, parseNum, weekStart, weekday, fmtDuration, plural, addDays, now } from './util.js';
 
@@ -86,12 +86,40 @@ export function goalMeters(goals, compact = false) {
     .join('')}</div>`;
 }
 
-function habitsCard(realToday, trainingDayToday) {
+// Recuperação ativa: o que fazer em casa e no gym, cada um com o seu botão para marcar
+function recoveryOptions(iso) {
+  const done = E.habitsFor(iso).recovery;
+  return RECOVERY.options.map((o) => `<div class="rec-opt">
+      <strong>${o.label}</strong>
+      <button class="toggle ${done === o.id ? 'on' : ''}" data-act="recovery" data-v="${o.id}" aria-pressed="${done === o.id}" aria-label="Recuperação ativa, ${o.label.toLowerCase()}">${done === o.id ? `${icons.check} Feita` : 'Marcar como feita'}</button>
+      <ul>${o.items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+    </div>`).join('');
+}
+
+// Já fez as recuperações ativas desta semana (sem contar a de hoje)
+const recoveredEnough = (today) => { const days = E.recoveryDays(today); return days.length >= RECOVERY.perWeek && !days.includes(today); };
+// O que fazer num dia livre, para as frases do Hoje
+const restIdeas = (today) => (recoveredEnough(today) ? 'descansa ou corre' : 'descansa, corre ou faz a recuperação ativa');
+
+// Num dia livre, em cima: é o que há para fazer hoje. Com as da semana já feitas, manda descansar
+function recoveryPanel(today) {
+  const days = E.recoveryDays(today);
+  const enough = recoveredEnough(today);
+  return `<section class="panel recovery" data-log-date="${today}">
+    <div class="meals-head"><h2 class="panel-title">Recuperação ativa</h2><span class="muted small">Esta semana: <strong class="num">${days.length} de ${RECOVERY.perWeek}</strong></span></div>
+    ${enough ? `<p>Já fizeste ${days.length} esta semana: hoje descansa mesmo.</p><details data-keep="recovery"><summary>Marcar na mesma</summary>${recoveryOptions(today)}</details>`
+    : `<p class="muted small">${esc(RECOVERY.rule)}</p>${recoveryOptions(today)}`}
+  </section>`;
+}
+
+function habitsCard(realToday, trainingDayToday, recoveryToday) {
   // Dia dos registos: hoje, ou ontem / outro dia passado escolhido nos botões
   const today = logDay();
   const isToday = today === realToday;
   const trainingDay = isToday && trainingDayToday;
   const h = E.habitsFor(today);
+  // Nos dias livres de hoje, a recuperação ativa está num painel em cima; aqui só para hoje "não dá" e para dias passados sem treino
+  const recovery = isToday ? recoveryToday : !E.sessions().some((s) => s.date === today);
   const target = E.proteinTarget();
   const bwToday = E.bodyweightEntries().find((b) => b.date === today);
   return `
@@ -146,6 +174,13 @@ function habitsCard(realToday, trainingDayToday) {
           </ol><p class="muted small">Desconforto no pulso é normal; dor aguda não. Se for o cotovelo a doer, não estiques tanto.</p></details>
         </div>
       </div>
+      ${recovery ? `<div class="daily-row">
+        <div class="daily-label">Recuperação ativa</div>
+        <div class="daily-value">
+          ${RECOVERY.options.map((o) => `<button class="toggle ${h.recovery === o.id ? 'on' : ''}" data-act="recovery" data-v="${o.id}" aria-pressed="${h.recovery === o.id}">${h.recovery === o.id ? icons.check : ''} ${o.label}</button>`).join('')}
+          <span class="muted small">Só se fizeste. Caminhada, floor press com 4 kg ou bicicleta, sempre leve.</span>
+        </div>
+      </div>` : ''}
       ${(() => {
         const band = E.sleepBand(h);
         return `<div class="daily-row">
@@ -210,6 +245,7 @@ function doneCard(s) {
       <div class="sess-ex">
         <h3>${esc(E.exInfo(e.ex, e).name)}</h3>
         <p class="sess-sets num">${sets.map((x) => `<span class="${x.kind === 'top' ? 'top' : ''}">${esc(setLine(e.ex, x, e))}</span>`).join('')}</p>
+        ${attemptNote(e)}
       </div>`).join('')}</div>
     ${s.notes ? `<p class="sess-notes">${esc(s.notes)}</p>` : ''}
     <a class="btn secondary" href="#/sessao/${esc(s.id)}">Ver ou editar</a>
@@ -275,7 +311,7 @@ function makeupBanner(today, rec, up, isDone) {
   const owed = [...(rec.kind === 'repor' ? [rec] : []), ...up.filter((u) => u.makeup && u.date <= addDays(st.week, 6))];
   const n = owed.length + wk.left.length;
   if (!n) {
-    const all = wk.missing ? '' : `Já fizeste os ${st.target} treinos desta semana${st.extra ? ` e mais ${st.extra}` : ''}: descansa ou corre. `;
+    const all = wk.missing ? '' : `Já fizeste os ${st.target} treinos desta semana${st.extra ? ` e mais ${st.extra}` : ''}: ${restIdeas(today)}. `;
     return `<section class="banner"><div><strong>Hoje é livre</strong><p>${all}O próximo treino é o <strong>${esc(dayName(rec.day))}</strong>, ${when(rec.date)}.</p></div></section>`;
   }
   const count = `Esta semana fizeste ${st.done} de ${st.target} treinos`;
@@ -413,7 +449,7 @@ export function renderToday(root) {
   } else if (!active && E.isFlex(plan) && rec) {
     if (rec.kind === 'opcional') {
       const w = E.weekStatus(today);
-      html += `<section class="banner"><div><strong>Hoje é opcional</strong><p>Já fizeste os ${w.target} treinos desta semana${w.extra ? ` e mais ${w.extra}` : ''}. Se te apetecer, Supera (o C, treino extra); se não, descansa ou corre. As duas opções estão certas.</p></div><a class="btn secondary small" href="#/corpo">Registar corrida</a></section>`;
+      html += `<section class="banner"><div><strong>Hoje é opcional</strong><p>Já fizeste os ${w.target} treinos desta semana${w.extra ? ` e mais ${w.extra}` : ''}. Se te apetecer, Supera (o C, treino extra); se não, ${restIdeas(today)}. Qualquer opção está certa.</p></div><a class="btn secondary small" href="#/corpo">Registar corrida</a></section>`;
     } else if (!isDone || E.weekAhead(weekStart(today)).missing) html += makeupBanner(today, rec, up, isDone);
   } else if (!active && plan === 'descanso') {
     html += `<section class="banner"><div><strong>Dia de descanso</strong><p>Recuperar também faz parte do plano.${later ? ` O próximo treino é o <strong>${esc(dayName(later.day))}</strong>, ${when(later.date)}.` : ''} Se quiseres treinar na mesma, escolhe abaixo.</p></div></section>`;
@@ -458,6 +494,10 @@ export function renderToday(root) {
     html += `<section class="banner"><div><strong>Altura de um deload?</strong><p>${esc(sugg.reason)}</p></div>
       <div class="banner-actions"><button class="btn secondary small" data-act="deload-on">Fazer esta semana</button><button class="btn ghost small" data-act="deload-dismiss">Agora não</button></div></section>`;
   }
+
+  // Dia livre: nada para treinar hoje, ou só o treino extra
+  const freeDay = !active && !isDone && !skippedToday && plan !== 'corrida' && !!rec && ['opcional', 'depois'].includes(rec.kind);
+  if (freeDay) html += recoveryPanel(today);
 
   if (isDone) {
     html += doneToday.map(doneCard).join('');
@@ -521,7 +561,7 @@ export function renderToday(root) {
   }
 
   html += `<div class="two-col">`;
-  html += habitsCard(today, trainingDay && !isDone && !skippedToday);
+  html += habitsCard(today, trainingDay && !isDone && !skippedToday, !active && !isDone && (skippedToday || plan === 'corrida'));
   html += `<section class="panel">
     <h2 class="panel-title">Esta semana</h2>
     <p class="week-line"><span class="num big2">${week.sessions}</span> de ${week.target} treinos${week.status.extra ? ` <span class="tag">+${week.status.extra} extra</span>` : ''}${week.km ? `, <span class="num big2">${fmt1(week.km)}</span> km de corrida` : ''}</p>
@@ -540,6 +580,7 @@ export function renderToday(root) {
       const parts = [[sw.ge8, '8 h ou mais'], [sw['7to8'], 'entre 7 e 8 h'], [sw.lt7, 'menos de 7 h']].filter(([n]) => n).map(([n, l]) => `${n} ${n === 1 ? 'noite' : 'noites'} com ${l}`);
       return `<p class="muted small">Sono esta semana: ${parts.join(', ')}.</p>`;
     })()}
+    ${(() => { const n = E.recoveryDays(today).length; return n ? `<p class="muted small">Recuperação ativa esta semana: ${n} ${plural(n, 'dia', 'dias')}.</p>` : ''; })()}
     <a class="link" href="#/progresso">Ver progresso</a>
   </section>`;
   html += `</div>`;
@@ -626,6 +667,11 @@ export function renderToday(root) {
       const d = act.closest('[data-log-date]')?.dataset.logDate || today;
       const h = E.habitsFor(d);
       put('habits', d, { ...h, wristMob: !h.wristMob });
+      rerender();
+    } else if (a === 'recovery') {
+      const d = act.closest('[data-log-date]')?.dataset.logDate || today;
+      const h = E.habitsFor(d);
+      put('habits', d, { ...h, recovery: h.recovery === act.dataset.v ? null : act.dataset.v });
       rerender();
     } else if (a === 'creatine') {
       const d = act.closest('[data-log-date]')?.dataset.logDate || today;

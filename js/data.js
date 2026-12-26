@@ -514,7 +514,17 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-export const APP_VERSION = '1.52.0';
+// Recuperação ativa nos dias livres (26/12, combinada com o Pedro). Leve de propósito: não pode virar um quinto treino
+export const RECOVERY = {
+  perWeek: 2,
+  rule: 'Num ou dois dias livres por semana. Esforço 3 em 10, sem pull-ups, hangs nem curls: tens de acabar mais fresco do que começaste.',
+  options: [
+    { id: 'casa', label: 'Em casa', items: ['Caminhada de 20 a 30 minutos.', 'Floor press (bench press deitado no chão): 5×10 com os dumbbells de 4 kg, palmas viradas uma para a outra.'] },
+    { id: 'gym', label: 'No gym', items: ['20 a 30 minutos de bicicleta ou passadeira, devagar.', 'Se quiseres, máquinas muito leves, longe do limite.'] },
+  ],
+};
+
+export const APP_VERSION = '1.53.0';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
@@ -544,7 +554,9 @@ export const BENCH_NEXT_VOLUME = { slot: 'B_bench', from: '2026-12-11', until: '
   note: 'Hoje tentas 72,5 kg × 8 (pediste tu, depois dos 70 × 8 de 10/12). Vai às 8 enquanto a última rep não encravar e o RPE não passar de 9. Nas séries seguintes, se as reps caírem para 6 ou 7, está ótimo: regista o que fizeres.' };
 // 15/12: o Pedro quer tentar 85 × 3 no Supera A da próxima semana (depois dos 82,5 × 3 com RPE 9 a 14/12)
 // 21/12: 85 × 3 com RPE 9 feito. O Pedro quer tentar 90 kg × 1 num Supera A antes do fim do ano
-export const BENCH_NEXT_TOP = { slot: 'A_bench', from: '2026-12-22', until: '2026-12-31', w: 90, reps: 1, rpe: 9, check: 82.5, fallback: 87.5 };
+// 26/12: regra do pulso, combinada com o Pedro: nos 82,5 kg × 1, desconforto até `wrist` em 10, faz os 90; acima disso não faz nesse
+// dia, e a tentativa passa para o treino seguinte com bench press (o Supera B), se for até `until`
+export const BENCH_NEXT_TOP = { slot: 'A_bench', from: '2026-12-22', until: '2026-12-31', w: 90, reps: 1, rpe: 9, check: 82.5, fallback: 87.5, wrist: 2 };
 
 // Só no treino do Estádio de 25/11 (pedido do Pedro): 1 série de pull-ups no início (até ao limite, no máximo 10)
 // e as explosive pull-ups com banda, para treinar a forma.
@@ -759,6 +771,7 @@ export const GUIDE = [
     body: `
 <p>Dormir 7 a 9 horas pesa tanto como o treino. É a dormir que recuperas e ficas mais forte.</p>
 <p>Um <strong>deload</strong> é uma semana mais leve: menos séries e cerca de 10% menos peso, com a mesma técnica. A app sugere um a cada 6 semanas, ou mais cedo se o teu supino estagnar. Depois do deload costumas voltar mais forte.</p>
+<p><strong>Recuperação ativa:</strong> num ou dois dias livres por semana, mexe-te um pouco em vez de ficares parado. Põe o sangue a circular e tira a rigidez, sem cansar. Em casa, uma caminhada de 20 a 30 minutos e floor press (bench press deitado no chão) com os dumbbells de 4 kg, 5×10. No gym, bicicleta ou passadeira devagar e máquinas muito leves. Sempre a esforço 3 em 10 e sem pull-ups, hangs nem curls, para os cotovelos e os pulsos descansarem. Se acabares cansado, foi demais. Aparece no Hoje nos dias livres e não conta como treino.</p>
 <p>Corrida: compatível com o plano, mas evita correr forte na véspera do dia A e, se a balança não subir, reduz primeiro a corrida.</p>`,
   },
   {

@@ -252,7 +252,7 @@ export function renderExercise(root, { id }) {
 
 // ---------- Histórico ----------
 function sessionHighlight(s) {
-  const bench = s.exercises.find((e) => ['bench', 'bench_paused', 'bench_close'].includes(e.ex));
+  const bench = s.exercises.find((e) => ['bench', 'bench_paused', 'bench_close'].includes(e.ex) && E.workSets(e).length);
   if (bench) {
     const ws = E.workSets(bench);
     const top = ws.find((x) => x.kind === 'top') || ws.reduce((a, x) => ((x.w || 0) > (a.w || 0) ? x : a), ws[0]);
