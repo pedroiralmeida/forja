@@ -78,9 +78,13 @@ Como o repositório é público, este ficheiro também é. Não tem moradas, nú
 
 ## Plano e histórico
 
-- Semana base com 4 treinos (Supera à segunda e quarta, Estádio à terça e quinta). Se faltar algum, repõe-se na sexta (só no Supera, à hora de almoço), no sábado ou no domingo; senão esses dias são opcionais. Muda-se em Mais → Definições.
-- Trocas automáticas entre dias do Supera e do Estádio, mantendo quantos treinos há em cada sítio: para não treinar no mesmo sítio dois dias seguidos (por exemplo, Supera no domingo e na segunda), para fugir à chuva no Estádio entre as 17h e as 21h (previsão da Open-Meteo, vista no máximo de 3 em 3 horas) e para não marcar o Supera num dia em que está fechado. O ecrã Hoje explica a troca e deixa escolher o sítio à mão.
-- Treinos falhados ficam registados com o motivo. A rotação retoma onde ficou.
+- Semana base com 4 treinos (Supera à segunda e quarta, Estádio à terça e quinta), feitos por esta ordem. Muda-se em Mais → Definições.
+- **O treino que falta vem sempre primeiro.** Se um dia falha, o dia seguinte pede esse mesmo treino e os outros andam um dia para a frente. Só passa outro à frente se nesse dia não puder ser: chuva provável no Estádio, Supera fechado, sexta (só dá no Supera, à hora de almoço), ou se ontem já se treinou nesse sítio.
+- O que não couber nos dias de treino vai para a sexta, o sábado ou o domingo. Se a semana acaba com um por fazer, a seguinte começa por ele (e continua a ter 4 treinos). Com os 4 feitos, esses dias são opcionais; só aí a app sugere o Supera C.
+- Contam-se 2 treinos em cada sítio: um Supera a mais é extra e não tapa a falta de um Estádio.
+- Sem faltas, a app só troca dias do Supera com dias do Estádio, mantendo quantos há em cada sítio: para não treinar no mesmo sítio dois dias seguidos (por exemplo, Supera no domingo e na segunda), para fugir à chuva no Estádio entre as 17h e as 21h (previsão da Open-Meteo, vista no máximo de 3 em 3 horas) e para não marcar o Supera num dia em que está fechado. O ecrã Hoje explica cada troca e deixa escolher o sítio à mão.
+- Treinos falhados ficam registados com o motivo. A rotação (A e B, Estádio 1 e 2) nunca salta.
+- No código, tudo isto está em `weekAhead()` e `nextWorkout()`, em `js/engine.js`.
 - A app guarda o máximo de histórico: contexto de cada treino (o que foi sugerido, reposição ou extra, peso corporal, 1RM estimado), o que foi receitado, as séries por fazer, o esforço, a energia, as dores, as condições no parque, todas as pesagens do dia, as versões do plano e as versões anteriores de treinos editados ou apagados. Tudo vai no backup JSON e na sincronização.
 
 

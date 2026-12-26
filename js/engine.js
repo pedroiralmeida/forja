@@ -282,32 +282,74 @@ export function nextDay(place = 'supera', iso = todayISO()) {
   return core[(core.indexOf(last.day) + 1) % core.length];
 }
 
-// Próximos dias com treino (a partir de amanhã): para cada dia do Supera ou do Estádio no plano,
-// o treino que calha seguindo a rotação; o sábado de reposição aparece com o estado da semana.
-// Dias de reposição (sábado e domingo): servem para repor o treino em falta, num ou noutro ('repor' é o nome antigo)
+const isTraining = (p) => p === 'supera' || p === 'estadio';
+const otherPlace = (p) => (p === 'supera' ? 'estadio' : 'supera');
+
+// Dias de reposição (sexta, sábado e domingo): servem para o treino em falta ('repor' é o nome antigo)
 // 'livre-supera': reposição que só pode ser no Supera (sexta, à hora de almoço; no Estádio não dá jeito)
 export const isFlex = (plan) => plan === 'livre' || plan === 'repor' || plan === 'livre-supera';
 
+// Num dia de treino: é o dia do treino em falta (falhado antes, ou que vem da semana passada)?
+const isOwedOn = ({ first }, iso) => !!first && first.on === iso && !!(first.missed || first.old);
+
+// Próximos dias (a partir de amanhã): em cada dia de treino, e em cada dia de reposição que vai ser preciso, o treino
+// que calha seguindo a rotação. makeup: é o treino em falta. Os dias de reposição sem nada marcado vêm com place null.
 export function upcomingPlan(iso = todayISO(), n = 7) {
+  const shut = superaShut();
   const ptr = {};
   for (const place of Object.keys(CORE_DAYS)) {
     const core = CORE_DAYS[place];
     const last = sessions().find((s) => core.includes(s.day));
     ptr[place] = last ? (core.indexOf(last.day) + 1) % core.length : 0;
   }
+  // O treino marcado para hoje, se ainda está por fazer, conta como feito na conta dos seguintes
+  const today = todayISO();
+  if (iso === today && !sessionsOn(today).length && !dayNote(today)) {
+    const p = weekAhead(weekStart(today), shut).places[today];
+    if (p) ptr[p]++;
+  }
   const out = [];
   for (let i = 1; i <= n; i++) {
     const d = addDays(iso, i);
-    const plan = planFor(d);
-    if (plan === 'supera' || plan === 'estadio') {
-      const core = CORE_DAYS[plan];
-      out.push({ date: d, plan, place: plan, day: core[ptr[plan] % core.length], swapped: plan !== basePlanFor(d), rain: plan === 'estadio' ? rainOn(d) : null });
-      ptr[plan] = (ptr[plan] + 1) % core.length;
-    } else if (isFlex(plan)) {
-      out.push({ date: d, plan, place: null, day: null });
+    const base = basePlanFor(d);
+    const wk = d >= today ? weekAhead(weekStart(d), shut) : null;
+    const place = (wk && wk.places[d]) || (isTraining(base) ? planFor(d) : null);
+    if (place) {
+      const core = CORE_DAYS[place];
+      out.push({
+        date: d, plan: isTraining(base) ? place : base, place, day: core[ptr[place]++ % core.length],
+        makeup: isFlex(base) || (!!wk && isOwedOn(wk, d)), swapped: isTraining(base) && place !== base,
+        rain: place === 'estadio' ? rainOn(d) : null,
+      });
+    } else if (isFlex(base)) {
+      out.push({ date: d, plan: base, place: null, day: null });
     }
   }
   return out;
+}
+
+// O treino que a app recomenda agora: { kind, date, place, day, makeup (é o treino em falta) }
+//   plano     hoje é dia de treino
+//   repor     hoje é dia de reposição e há um treino em falta que se pode fazer
+//   opcional  hoje é dia de reposição e não falta nada: treino extra (Supera C), se apetecer. O C não junta mais trabalho
+//             de barra aos dois treinos do Estádio, o que poupa os cotovelos
+//   depois    hoje não (já treinaste, não dá, é descanso, o extra já está feito, ou o que falta só pode ser noutro dia):
+//             date diz quando
+export function nextWorkout() {
+  const today = todayISO();
+  const plan = planFor(today);
+  if (!sessionsOn(today).length && !dayNote(today)) {
+    const wk = weekAhead(weekStart(today), superaShut());
+    if (isTraining(plan)) return { kind: 'plano', date: today, place: plan, day: nextDay(plan), makeup: isOwedOn(wk, today) };
+    if (isFlex(plan)) {
+      const place = wk.places[today];
+      if (place) return { kind: 'repor', date: today, place, day: nextDay(place), makeup: true };
+      const extra = nextDay('supera');
+      if (!wk.missing && isExtraDay(extra)) return { kind: 'opcional', date: today, place: 'supera', day: extra };
+    }
+  }
+  const up = upcomingPlan(today).find((u) => u.place);
+  return up ? { kind: 'depois', ...up } : null;
 }
 
 export function isExtraDay(day) {
@@ -333,19 +375,22 @@ export function basePlanFor(iso = todayISO()) {
   return p === 'repor' ? 'livre' : p;
 }
 
-// Onde treinar nesse dia: o plano semanal, com as trocas entre Supera e Estádio (ver weekSchedule).
-// Nos dias que já passaram, um dia de treino conta como o sítio onde treinaste de facto.
+// Onde treinar nesse dia: o plano semanal, com as trocas entre Supera e Estádio (ver weekAhead).
+// Num dia que já tem treino, conta o sítio onde treinaste; num dia falhado, o sítio que a app pedia.
 export function planFor(iso = todayISO()) {
   return cached(`plan ${iso}`, () => calcPlan(iso));
 }
 
 function calcPlan(iso) {
   const base = basePlanFor(iso);
-  if (base !== 'supera' && base !== 'estadio') return base;
-  // Dia falhado: o sítio que o plano tinha quando o marcaste (pode ter sido trocado)
-  if (iso < todayISO()) return placeTrainedOn(iso) || ((dayNote(iso) || {}).plan === 'supera' || (dayNote(iso) || {}).plan === 'estadio' ? dayNote(iso).plan : base);
-  const sch = weekSchedule(weekStart(iso));
-  return sch[iso] || base;
+  if (!isTraining(base)) return base;
+  const today = todayISO();
+  if (iso <= today) {
+    const trained = placeTrainedOn(iso);
+    if (trained) return trained;
+    if (iso < today || dayNote(iso)) return askedOn(iso);
+  }
+  return weekAhead(weekStart(iso)).places[iso] || base;
 }
 
 // ---------- Tempo no Estádio ----------
@@ -365,10 +410,8 @@ export function rainOn(iso) {
 }
 
 // Chuva provável à hora do treino: probabilidade de 60% ou mais, ou pelo menos 1 mm previsto
-export function rainLikely(iso) {
-  const r = rainOn(iso);
-  return !!r && (r.p >= 60 || r.mm >= 1);
-}
+const isRainy = (r) => !!r && (r.p >= 60 || r.mm >= 1);
+export const rainLikely = (iso) => isRainy(rainOn(iso));
 
 export async function refreshWeather({ force = false } = {}) {
   if (!force && local.weather && Date.now() - (local.weather.at || 0) < 3 * 3600e3) return false;
@@ -398,7 +441,17 @@ export async function refreshWeather({ force = false } = {}) {
   }
 }
 
-// ---------- Trocas entre dias do Supera e do Estádio ----------
+// ---------- O que treinar em cada dia da semana ----------
+// A semana é uma fila: os treinos obrigatórios, pela ordem do plano (Supera, Estádio, Supera, Estádio).
+//  1. O treino em falta vem sempre primeiro: se um dia falha, o dia seguinte pede esse mesmo treino, e não outro
+//     (pedido do Pedro, 25/12/2026). Se a semana acaba com um por fazer, a seguinte começa por ele; quantos treinos
+//     há em cada semana não muda.
+//  2. Só passa outro à frente se nesse dia o que falta não puder ser: chuva provável no Estádio à hora do treino,
+//     Supera fechado, sexta (só dá no Supera), ou se ontem já se treinou nesse sítio.
+//  3. O que não couber nos dias de treino vai para os dias de reposição (sexta, sábado e domingo).
+//  4. No resto, a app só troca dias do Supera com dias do Estádio, mantendo quantos faltam em cada sítio, para não
+//     treinar no mesmo sítio dois dias seguidos, fugir à chuva no Estádio e não marcar o Supera fechado. Escolhe a
+//     combinação com menos problemas; com empate, fica o plano normal.
 const placeOfSession = (s) => (DAYS[s.day] && DAYS[s.day].place) || null;
 
 // Sítio do último treino desse dia (Supera ou Estádio), ou null
@@ -407,84 +460,245 @@ export function placeTrainedOn(iso) {
   return s ? placeOfSession(s) : null;
 }
 
-// Dias de treino desta semana a partir de hoje (ainda por fazer), com o sítio de cada um.
-// A app pode trocar dias do Supera com dias do Estádio, mantendo quantos faltam em cada sítio, para:
-//  - não treinar no mesmo sítio dois dias seguidos (por exemplo, Supera no domingo e outra vez na segunda);
-//  - fugir à chuva no Estádio à hora do treino;
-//  - não marcar o Supera num dia em que está fechado.
-// Escolhe a combinação com menos problemas; com empate, fica o plano normal.
-export function weekSchedule(ws) {
-  return cached(`week ${ws}`, () => calcSchedule(ws));
+const isClosed = (place, iso) => { const h = placeHours(place, iso); return !!h && !h.open; };
+
+// Já não dá para ir hoje ao Supera: fecha daqui a menos de 45 minutos. À sexta (só Supera) conta a hora de almoço.
+// Olha para as horas, por isso não pode ser usada dentro de uma conta guardada: passa-se a resposta (shut).
+const LUNCH_UNTIL = '16:00';
+const minutes = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+export function superaShut() {
+  const today = todayISO();
+  const h = placeHours('supera', today);
+  if (!h.open) return true;
+  const end = basePlanFor(today) === 'livre-supera' ? Math.min(minutes(h.to), minutes(LUNCH_UNTIL)) : minutes(h.to);
+  const t = new Date();
+  return t.getHours() * 60 + t.getMinutes() > end - 45;
 }
 
-function calcSchedule(ws) {
-  const today = todayISO();
-  const days = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
-  const train = (p) => p === 'supera' || p === 'estadio';
-  const planned = { supera: 0, estadio: 0 };
+// O plano da semana como estava num dia que já passou, sem o que aconteceu desse dia em diante (com a previsão de chuva
+// que houver)
+const weekSeenOn = (iso) => cached(`seen ${iso}`, () => calcWeek(weekStart(iso), iso));
+
+// O sítio que a app pediu num dia que ficou sem treino: o que está na nota da falta ou, sem nota, o que a semana pedia
+// nesse dia. null se nesse dia não pedia nada
+function askedOn(iso) {
+  const note = dayNote(iso);
+  if (note && isTraining(note.plan)) return note.plan;
+  const base = basePlanFor(iso);
+  return isTraining(base) || isFlex(base) ? weekSeenOn(iso).places[iso] || null : null;
+}
+
+const unlogged = (iso) => (dayNote(iso) || {}).reason === 'nao-registado'; // "treinei mas não registei"
+
+// A fila de uma semana vista do dia from: os treinos obrigatórios que ainda faltam, pela ordem do plano.
+// Cada treino feito tira da fila o primeiro desse sítio.
+function weekQueue(ws, from) {
+  const past = from < todayISO();
   const done = { supera: 0, estadio: 0 };
-  const slots = [];
-  for (const d of days) {
-    const b = basePlanFor(d);
-    if (train(b)) planned[b]++;
-    const daySessions = sessionsOn(d);
-    for (const s of daySessions) {
-      const pl = placeOfSession(s);
-      if (pl) done[pl]++;
-    }
-    const note = dayNote(d);
-    if (!daySessions.length && note && note.reason === 'nao-registado' && train(b)) done[b]++;
-    if (train(b) && d >= today && !daySessions.length && !note) slots.push({ date: d, base: b });
+  const queue = [];
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(ws, i);
+    const base = basePlanFor(d);
+    if (isTraining(base)) queue.push({ place: base, date: d });
+    if (past && d >= from) continue;
+    const ss = sessionsOn(d);
+    for (const s of ss) if (placeOfSession(s)) done[placeOfSession(s)]++;
+    if (!ss.length && unlogged(d) && isTraining(base)) done[askedOn(d)]++;
   }
-  const out = {};
-  if (!slots.length) return out;
-  const need = { supera: Math.max(0, planned.supera - done.supera), estadio: Math.max(0, planned.estadio - done.estadio) };
-  const other = (p) => (p === 'supera' ? 'estadio' : 'supera');
-  const n = slots.length;
-  // O que não muda de combinação para combinação calcula-se antes
-  const facts = slots.map(({ date }, i) => {
-    const prevDay = addDays(date, -1);
-    const closed = (p) => { const h = placeHours(p, date); return !!h && !h.open; };
-    return { prevSlot: i > 0 && slots[i - 1].date === prevDay, prevPlace: placeTrainedOn(prevDay), rain: rainOn(date), closed: { supera: closed('supera'), estadio: closed('estadio') } };
-  });
-  let best = null;
-  for (let mask = 0; mask < 1 << n; mask++) {
-    const a = slots.map((sl, i) => (mask & (1 << i) ? other(sl.base) : sl.base));
-    const cnt = { supera: 0, estadio: 0 };
-    a.forEach((p) => cnt[p]++);
-    let score = 100 * (Math.max(0, need.supera - cnt.supera) + Math.max(0, need.estadio - cnt.estadio));
-    a.forEach((p, i) => {
-      const { prevSlot, prevPlace, rain: r, closed } = facts[i];
-      if ((prevSlot ? a[i - 1] : prevPlace) === p) score += 10;
-      if (p === 'estadio') {
-        if (r && (r.p >= 60 || r.mm >= 1)) score += 15;
-        else if (r && r.p >= 40) score += 4;
+  return queue.filter((q) => done[q.place]-- <= 0);
+}
+
+// O treino atrasado que passa à frente no dia start (o primeiro que ainda está por fazer), ou null se está tudo em dia.
+//   missed  o dia em que foi pedido e falhou; null se nenhum dia falhou e só ficou para trás por os dias terem trocado
+//   old     a semana de onde vem, se não é desta; senão ''
+function lateOne(ws, start, rest) {
+  if (!rest.length) return null;
+  const needs = (p) => rest.some((q) => q.place === p);
+  const s = sessions().find((x) => x.date < start);
+  let last = s ? s.date : null;
+  for (const n of list('days')) if (n.reason === 'nao-registado' && n.date < start && (!last || n.date > last)) last = n.date;
+  // O primeiro treino pedido e não feito desde o último treino: é esse que a app continua a pedir
+  for (let d = [last ? addDays(last, 1) : '', trackingStart()].sort()[1]; d < start; d = addDays(d, 1)) {
+    const place = askedOn(d);
+    if (place) return needs(place) ? { place, missed: d, old: d < ws ? weekStart(d) : '' } : null;
+  }
+  // Senão, o que ficou para trás na fila: nesta semana ou, se ainda não há treinos nela, na semana do último treino
+  const old = last && weekStart(last) < ws ? weekStart(last) : '';
+  const q = (old ? weekQueue(old, addDays(last, 1)) : rest).find((x) => x.date >= trackingStart());
+  return q && q.date < start && needs(q.place) ? { place: q.place, missed: null, old } : null;
+}
+
+// O plano da semana que começa em ws, visto de hoje:
+//   places   dia → sítio, nos dias de treino que faltam e nos dias de reposição que vão ser precisos
+//   first    o treino atrasado, que vem primeiro: { place, missed, old (ver lateOne), on: dia em que fica }, ou null
+//   missing  quantos treinos obrigatórios ainda faltam nesta semana
+//   options  se só sobra um para repor: os dias de reposição em que se pode fazer (os que não têm chuva, se os houver)
+//   left     sítios que já não cabem nesta semana (a semana seguinte começa por eles)
+// shut: hoje já não dá para ir ao Supera (ver superaShut). Só conta nos dias de reposição.
+export function weekAhead(ws = weekStart(todayISO()), shut = false) {
+  return cached(`week ${ws}${shut ? ' shut' : ''}`, () => calcWeek(ws, todayISO(), shut));
+}
+
+const rainCost = (r) => (isRainy(r) ? 15 : r && r.p >= 40 ? 4 : 0);
+
+function calcWeek(ws, from, shut = false) {
+  const today = todayISO();
+  const past = from < today; // a ver o que a app pedia num dia que já passou
+  const thisWeek = weekStart(from);
+  // Semana que vem: conta com o que esta semana ainda tem marcado
+  const before = !past && addDays(thisWeek, 7) === ws ? weekAhead(thisWeek, shut) : null;
+  const rest = weekQueue(ws, from);
+  const open = []; // dias de hoje em diante sem treino nem falta marcada
+  for (let i = 0; i < 7; i++) {
+    const date = addDays(ws, i);
+    const base = basePlanFor(date);
+    if (date < from || (!isTraining(base) && !isFlex(base))) continue;
+    if (!past && (sessionsOn(date).length || dayNote(date))) continue;
+    open.push({ date, base });
+  }
+  const places = {};
+  let late = null;
+  if (open.length && !before) late = lateOne(ws, open[0].date, rest);
+  else if (before && rest.some((q) => q.place === before.left[0])) {
+    late = { place: before.left[0], missed: null, old: thisWeek };
+  }
+  const trainedBefore = (d) => {
+    const y = addDays(d, -1);
+    return places[y] || (past && y >= from ? null : placeTrainedOn(y)) || (before && before.places[y]) || null;
+  };
+  // Não pode mesmo ser nesse dia
+  const never = (p, { date, base }) => (p === 'estadio' ? base === 'livre-supera'
+    : isClosed(p, date) || (shut && date === today && isFlex(base)));
+  const fits = (p, o) => !never(p, o) && !(p === 'estadio' && rainLikely(o.date)) && trainedBefore(o.date) !== p;
+
+  // O treino em falta fica no primeiro dia em que der. Num dia de treino em que não dê, decide-se com o resto da semana
+  const slots = open.filter((o) => isTraining(o.base));
+  const need = { supera: 0, estadio: 0 };
+  for (const q of rest) need[q.place]++;
+  let fixed = -1;
+  if (late) {
+    for (const o of open) {
+      const i = slots.indexOf(o);
+      if (i < 0 && !slots.some((x) => x.date > o.date)) break; // daqui para a frente só há reposição: ver mais abaixo
+      if (fits(late.place, o)) {
+        if (i >= 0) fixed = i;
+        else { places[o.date] = late.place; need[late.place]--; }
+        break;
       }
-      if (closed[p]) score += 50;
-      if (p !== slots[i].base) score += 1;
-    });
-    if (!best || score < best.score) best = { score, a };
+      if (i >= 0) break;
+    }
   }
-  slots.forEach((sl, i) => { out[sl.date] = best.a[i]; });
-  return out;
+
+  // Dias de treino: a combinação com menos problemas
+  if (slots.length) {
+    const n = slots.length;
+    // O que não muda de combinação para combinação calcula-se antes
+    const facts = slots.map(({ date }, i) => ({
+      prevSlot: i > 0 && slots[i - 1].date === addDays(date, -1), prevPlace: trainedBefore(date), rain: rainCost(rainOn(date)),
+      closed: { supera: isClosed('supera', date), estadio: isClosed('estadio', date) },
+    }));
+    let best = null;
+    for (let mask = 0; mask < 1 << n; mask++) {
+      const a = slots.map((sl, i) => (mask & (1 << i) ? otherPlace(sl.base) : sl.base));
+      if (fixed >= 0 && a[fixed] !== late.place) continue;
+      const cnt = { supera: 0, estadio: 0 };
+      a.forEach((p) => cnt[p]++);
+      let score = 100 * (Math.max(0, need.supera - cnt.supera) + Math.max(0, need.estadio - cnt.estadio));
+      a.forEach((p, i) => {
+        const f = facts[i];
+        if ((f.prevSlot ? a[i - 1] : f.prevPlace) === p) score += 10;
+        if (p === 'estadio') score += f.rain;
+        if (f.closed[p]) score += 50;
+        if (p !== slots[i].base) score += 1;
+      });
+      if (!best || score < best.score) best = { score, a };
+    }
+    slots.forEach((sl, i) => { places[sl.date] = best.a[i]; });
+  }
+
+  // Dias de reposição: o que sobrou da fila, um por dia, no primeiro dia em que der
+  const used = { supera: 0, estadio: 0 };
+  for (const p of Object.values(places)) used[p]++;
+  const over = rest.filter((q) => used[q.place]-- <= 0).map((q) => q.place);
+  const flex = open.filter((o) => isFlex(o.base) && !places[o.date]);
+  let options = [];
+  if (over.length && flex.length) {
+    const lead = late && over.includes(late.place) && !Object.values(places).includes(late.place) ? late.place : over[0];
+    const have = { supera: over.filter((p) => p === 'supera').length, estadio: over.filter((p) => p === 'estadio').length };
+    let best = null;
+    const got = {};
+    const walk = (i, cost) => {
+      if (best && cost >= best.cost) return;
+      if (i === flex.length) {
+        const total = cost + 100 * (have.supera + have.estadio);
+        if (!best || total < best.cost) best = { cost: total, got: { ...got } };
+        return;
+      }
+      const o = flex[i];
+      const empty = !Object.keys(got).length;
+      for (const p of [lead, otherPlace(lead)]) {
+        if (have[p] <= 0 || never(p, o)) continue;
+        const prev = got[addDays(o.date, -1)] || trainedBefore(o.date);
+        const jump = empty && p !== lead && fits(lead, o) ? 8 : 0; // passar à frente do que falta primeiro
+        got[o.date] = p;
+        have[p]--;
+        walk(i + 1, cost + i + (prev === p ? 10 : 0) + (p === 'estadio' ? rainCost(rainOn(o.date)) : 0) + jump);
+        have[p]++;
+        delete got[o.date];
+      }
+      walk(i + 1, cost);
+    };
+    walk(0, 0);
+    Object.assign(places, best.got);
+    if (over.length === 1) {
+      const can = flex.filter((o) => !never(over[0], o));
+      const dry = can.filter((o) => over[0] === 'supera' || !rainLikely(o.date));
+      options = (dry.length ? dry : can).map((o) => o.date);
+    }
+    for (const p of Object.values(best.got)) over.splice(over.indexOf(p), 1);
+  }
+  const first = late ? { ...late, on: Object.keys(places).sort().find((d) => places[d] === late.place) || null } : null;
+  return { places, first, missing: rest.length, options, left: over };
+}
+
+// Porque é que um treino não fica num dia: { kind } ou null, se pode ser
+//   sexta (só Supera), chuva (p, mm), fechado, tarde (to: hora a que fecha), almoco (à sexta só dá à hora de almoço, que já
+//   passou), seguido (ontem já foi nesse sítio)
+export function whyNot(place, iso = todayISO()) {
+  const h = placeHours(place, iso);
+  const r = rainOn(iso);
+  if (place === 'estadio' && basePlanFor(iso) === 'livre-supera') return { kind: 'sexta' };
+  if (place === 'estadio' && r && r.p >= 40) return { kind: 'chuva', p: r.p, mm: r.mm };
+  if (h && !h.open) return { kind: 'fechado' };
+  if (place === 'supera' && iso === todayISO() && superaShut()) {
+    return basePlanFor(iso) === 'livre-supera' && minutes(h.to) > minutes(LUNCH_UNTIL) ? { kind: 'almoco' } : { kind: 'tarde', to: h.to };
+  }
+  if (placeTrainedOn(addDays(iso, -1)) === place) return { kind: 'seguido' };
+  return null;
 }
 
 // Porque é que o dia mudou de sítio (para o ecrã Hoje): null se não mudou
 export function planChange(iso = todayISO()) {
   const base = basePlanFor(iso);
   const plan = planFor(iso);
-  if (plan === base || (base !== 'supera' && base !== 'estadio')) return null;
+  if (plan === base || !isTraining(base)) return null;
+  const ws = weekStart(iso);
+  const wk = weekAhead(ws);
   const reasons = [];
+  if (isOwedOn(wk, iso)) reasons.push({ kind: 'falta', ...wk.first });
   const prev = placeTrainedOn(addDays(iso, -1)) || (addDays(iso, -1) >= todayISO() ? planFor(addDays(iso, -1)) : null);
   if (prev === base) reasons.push({ kind: 'seguido', place: base });
   const r = rainOn(iso);
   if (base === 'estadio' && r && r.p >= 40) reasons.push({ kind: 'chuva', p: r.p, mm: r.mm });
-  const h = placeHours(base, iso);
-  if (h && !h.open) reasons.push({ kind: 'fechado', place: base });
-  const ws = weekStart(iso);
+  if (isClosed(base, iso)) reasons.push({ kind: 'fechado', place: base });
+  // Nada de hoje o explica: a troca é para fugir à chuva de outro dia desta semana
+  for (let d = addDays(iso, 1); !reasons.length && d <= addDays(ws, 6); d = addDays(d, 1)) {
+    const w = rainOn(d);
+    if (basePlanFor(d) === 'estadio' && wk.places[d] !== 'estadio' && w && (w.p >= 40 || isRainy(w))) reasons.push({ kind: 'chuva', p: w.p, mm: w.mm, date: d });
+  }
   let movedTo = null;
   for (let d = addDays(iso, 1); d <= addDays(ws, 6); d = addDays(d, 1)) {
-    if (basePlanFor(d) !== base && planFor(d) === base) { movedTo = d; break; }
+    if (basePlanFor(d) !== base && wk.places[d] === base) { movedTo = d; break; }
   }
   return { base, plan, reasons, movedTo };
 }
@@ -518,8 +732,9 @@ export function reasonLabel(v) {
   return r ? r.label : v === 'nao-registado' ? 'Treinou sem registar' : v === 'sem-motivo' ? 'Sem motivo registado' : v || '';
 }
 
-// Estado de uma semana (segunda a domingo).
-// done conta treinos registados e dias marcados como "treinei mas não registei".
+// Estado de uma semana (segunda a domingo). Contam os treinos registados e os dias marcados como "treinei mas não registei".
+//   done   treinos obrigatórios feitos: em cada sítio, até aos que o plano pede (um Supera a mais não tapa a falta de um Estádio)
+//   extra  os outros
 export function weekStatus(iso = todayISO()) {
   return cached(`status ${iso}`, () => calcStatus(iso));
 }
@@ -554,31 +769,10 @@ function calcStatus(iso) {
     } else status = d < today ? 'livre' : 'por-fazer';
     days.push({ date: d, plan: p, status, sessions: daySessions.map((s) => s.id), note: note || null });
   }
-  const done = ss.length + unlogged;
+  const done = Math.min(byPlace.supera, planned.supera) + Math.min(byPlace.estadio, planned.estadio);
   const deficit = { supera: Math.max(0, planned.supera - byPlace.supera), estadio: Math.max(0, planned.estadio - byPlace.estadio) };
-  // Em dívida: o que falta por sítio e já não cabe nos dias de treino que ainda sobram (com as trocas da semana),
-  // ou seja, o que fica para o fim de semana
-  const left = { supera: 0, estadio: 0 };
-  for (const d of days) if (d.status === 'por-fazer' && left[d.plan] !== undefined) left[d.plan]++;
-  const owed = { supera: Math.max(0, deficit.supera - left.supera), estadio: Math.max(0, deficit.estadio - left.estadio) };
   const missed = days.filter((d) => d.status === 'falhado');
-  const remainingPlanned = days.filter((d) => d.status === 'por-fazer' && (d.plan === 'supera' || d.plan === 'estadio')).length;
-  return { week: ws, plan, planned, target, done, byPlace, deficit, owed, missed, days, remainingPlanned, extra: Math.max(0, done - target) };
-}
-
-// Dias de reposição (sábado e domingo): se a semana ainda não chegou aos treinos obrigatórios, repõe-se
-// num deles (o que der mais jeito); se já chegou, são opcionais. Sugere o sítio que ficou a faltar (se faltarem os dois, até ao primeiro muscle-up
-// o Estádio tem prioridade). Se não faltar nenhum, o treino é extra e sugere o Supera: o Supera C (ou o teste
-// de supino) não junta mais trabalho de barra aos dois treinos do Estádio, o que poupa os cotovelos.
-export function suggestPlace(iso = todayISO()) {
-  const w = weekStatus(iso);
-  const muDone = milestoneMap().mu1.achieved;
-  // Com chuva prevista à hora do treino, o Supera passa à frente (se também faltar)
-  const order = rainLikely(iso) || muDone ? ['supera', 'estadio'] : ['estadio', 'supera'];
-  const mandatory = w.done < w.target;
-  const short = w.target - w.done;
-  const place = planFor(iso) === 'livre-supera' ? 'supera' : order.find((p) => w.deficit[p] > 0) || 'supera';
-  return { place, mandatory, short, planned: w.planned, done: w.byPlace, week: w, onlySupera: planFor(iso) === 'livre-supera' };
+  return { week: ws, plan, planned, target, done, byPlace, deficit, missed, days, extra: ss.length + unlogged - done };
 }
 
 // Dias de treino que passaram sem registo nem motivo (para a app perguntar o que aconteceu)
@@ -604,6 +798,7 @@ export function sessionContext({ day, place, suggestedDay, suggestedPlace } = {}
   const iso = todayISO();
   const w = weekStatus(iso);
   const plan = planFor(iso);
+  const { first } = weekAhead(w.week);
   const bws = bodyweightEntries();
   return {
     plan,
@@ -611,10 +806,11 @@ export function sessionContext({ day, place, suggestedDay, suggestedPlace } = {}
     suggestedPlace,
     suggestedDay,
     chosenByHand: day !== suggestedDay || place !== suggestedPlace,
-    weekDoneBefore: w.done,
+    weekDoneBefore: w.done + w.extra,
     weekTarget: w.target,
-    makeup: isFlex(plan) ? w.done < w.target : plan !== place && w.deficit[place] > 0 && (plan === 'supera' || plan === 'estadio'),
-    extra: plan === 'descanso' || plan === 'corrida' || (isFlex(plan) && w.done >= w.target),
+    // Reposição: o treino que faz é um dos que faltam. Extra: fora dos dias de treino, e desse sítio já não falta nenhum
+    makeup: w.deficit[place] > 0 && (!isTraining(plan) || !!(first && first.place === place && (first.missed || first.old))),
+    extra: !isTraining(plan) && !w.deficit[place],
     daysSinceLast: daysSinceLastSession(iso),
     sleepOk: sleepOk(get('habits', iso)),
     sleepBand: sleepBand(get('habits', iso)),
@@ -638,7 +834,7 @@ export function adherence(weeks = 8, iso = todayISO()) {
     if (addDays(d, 6) < start) continue;
     const w = weekStatus(d);
     // Semana em que começaste a usar a app depois dos dias de treino: não conta
-    if (!w.done && !w.days.some((x) => (x.plan === 'supera' || x.plan === 'estadio') && x.status !== 'antes')) continue;
+    if (!w.done && !w.extra && !w.days.some((x) => (x.plan === 'supera' || x.plan === 'estadio') && x.status !== 'antes')) continue;
     out.push(w);
   }
   const reasons = {};

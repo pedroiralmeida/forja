@@ -105,11 +105,16 @@ function dayInfo(iso) {
   const skipped = !!note && (note.skip || note.missed) && !E.sessions().some((s) => s.date === iso);
   const train = !skipped && (plan === 'supera' || plan === 'estadio');
   const wd = WEEKDAYS[weekday(iso)];
+  // Dia de reposição: onde já se treinou ou, de hoje em diante, onde está marcado repor
+  const trained = E.isFlex(plan) && E.placeTrainedOn(iso);
+  const makeup = E.isFlex(plan) && iso >= todayISO() && E.weekAhead(weekStart(iso), E.superaShut()).places[iso];
+  const name = (p) => (p === 'supera' ? 'Supera' : 'Estádio');
   const what = skipped ? 'dia sem treino'
     : plan === 'supera' ? 'dia de Supera, treino a partir das 19h'
     : plan === 'estadio' ? 'dia de Estádio, treino a partir das 19h'
-    : plan === 'livre-supera' ? 'dia de reposição só no Supera, à hora de almoço (se faltaste a algum treino)'
-    : plan === 'livre' || plan === 'repor' ? 'dia de reposição (se faltaste a algum treino, repões hoje ou noutro dia de reposição)'
+    : trained ? `treino no ${name(trained)}`
+    : makeup ? `dia de repor o treino do ${name(makeup)}`
+    : E.isFlex(plan) ? 'dia livre, sem treino marcado'
     : plan === 'corrida' ? 'dia de corrida: come mais hidratos (arroz, massa, pão)'
     : 'dia de descanso';
   return {

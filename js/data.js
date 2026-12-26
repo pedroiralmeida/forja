@@ -440,7 +440,7 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-export const APP_VERSION = '1.50.0';
+export const APP_VERSION = '1.51.0';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
@@ -611,10 +611,10 @@ export const GUIDE = [
     body: `
 <p>Há dois sítios. No <strong>Supera</strong> fazes o bench press e o resto com máquinas e halteres. No <strong>Estádio Universitário</strong> fazes tudo o que precisa de barra: muscle-up, pull-ups e straight bar dips reta. O plano semanal (que mudas em Mais → Definições) diz-te onde treinas em cada dia.</p>
 <p><strong>A semana tem 4 treinos obrigatórios:</strong> Supera à segunda e à quarta, Estádio à terça e à quinta. À sexta não dá ao fim do dia (há o grupo de jovens), mas podes ir ao Supera à hora de almoço: é dia de reposição só no Supera.</p>
-<p><strong>A sexta e o fim de semana dependem da semana.</strong> Se faltaste a algum treino, repões na sexta (só no Supera, à hora de almoço), no sábado ou no domingo, no dia que der mais jeito, e a app diz-te onde ir (o sítio que ficou a faltar). Se fizeste os 4, é opcional: treinas se te apetecer, ou descansas. Ao sábado o Supera abre das 9h às 20h30; ao domingo e nos feriados só das 9h às 14h.</p>
-<p><strong>Se faltares a um treino</strong>, não o perdes: a app segue sempre a ordem e retoma onde ficaste. Regista o motivo quando a app perguntar; fica no histórico. Se faltares a dois na mesma semana, repões um no sábado e outro no domingo: nunca faças dois treinos no mesmo dia para compensar. Depois de uma pausa longa, a app baixa um pouco os pesos do supino.</p>
-<p><strong>Ordem dos treinos.</strong> No Supera alternas o A (pesado) e o B (volume). O C (paused bench press) é o treino extra: aparece quando já fizeste o A e o B nessa semana, por exemplo num fim de semana em que já não tens nada para repor. No Estádio alternas o 1 e o 2.</p>
-<p><strong>Fim de semana opcional: onde?</strong> Enquanto não tiveres o primeiro muscle-up, a app sugere o Estádio (aprender uma técnica pede repetição frequente). Depois, sugere o Supera.</p>
+<p><strong>O treino que falta vem sempre primeiro.</strong> Se falhares um dia, a app pede-te esse mesmo treino no dia seguinte, e não outro; os que vinham a seguir andam um dia para a frente. Só passa outro à frente se nesse dia não puder ser: chuva prevista no Estádio, Supera fechado, ou se ontem já treinaste nesse sítio. O que não couber até quinta fica para a sexta (só no Supera, à hora de almoço), o sábado ou o domingo, e a app diz-te qual é e quando. Se a semana acabar com um por fazer, a seguinte começa por ele, mas continua a ter 4 treinos.</p>
+<p><strong>Se já fizeste os 4</strong>, a sexta e o fim de semana são opcionais: descansas, ou treinas se te apetecer. A app sugere o Supera C, que não junta mais trabalho de barra e poupa os cotovelos. Ao sábado o Supera abre das 9h às 20h30; ao domingo e nos feriados só das 9h às 14h.</p>
+<p><strong>Quando faltares</strong>, regista o motivo quando a app perguntar; fica no histórico. Nunca faças dois treinos no mesmo dia para compensar. Depois de uma pausa longa, a app baixa um pouco os pesos do supino.</p>
+<p><strong>Ordem dos treinos.</strong> No Supera alternas o A (pesado) e o B (volume); no Estádio, o 1 e o 2. A ordem nunca salta: segue sempre do último que fizeste em cada sítio. O C (paused bench press) é o treino extra: a app só o sugere quando já não te falta nenhum dos 4 da semana.</p>
 <p><strong>Dias com pouco tempo:</strong> se só tiveres 20 minutos, vai ao Estádio fazer apenas o bloco de muscle-up. É melhor do que saltar o treino.</p>
 <p><strong>Supera A, pesado.</strong> Uma série principal de bench press de 3 reps a RPE 8 e depois 3 séries de 5, mais leves. As séries seguintes ajustam-se ao que fizeste na principal.</p>
 <p><strong>Supera B, volume.</strong> 4 séries de 6 a 8 reps. Quando fizeres 8 reps em todas, a app sobe 2,5 kg.</p>

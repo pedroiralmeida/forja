@@ -57,8 +57,8 @@ function adherenceBlock() {
   return `<h3 class="sub-title">Semanas</h3>
     <ul class="adh-list">${a.weeks.slice().reverse().map((w) => `
       <li><span class="adh-week">${esc(fmtDate(w.week))}</span>
-        <span class="adh-dots">${Array.from({ length: Math.max(w.target, w.done) }, (_, i) => `<i class="${i < w.done ? (i >= w.target ? 'x' : 'on') : ''}"></i>`).join('')}</span>
-        <span class="num">${w.done} de ${w.target}</span>${w.missed.length ? `<span class="muted small">${w.missed.length} falhado${w.missed.length > 1 ? 's' : ''}</span>` : ''}</li>`).join('')}</ul>
+        <span class="adh-dots">${Array.from({ length: w.target + w.extra }, (_, i) => `<i class="${i >= w.target ? 'x' : i < w.done ? 'on' : ''}"></i>`).join('')}</span>
+        <span class="num">${w.done} de ${w.target}</span>${w.extra ? ` <span class="tag">+${w.extra} extra</span>` : ''}${w.missed.length ? `<span class="muted small">${w.missed.length} falhado${w.missed.length > 1 ? 's' : ''}</span>` : ''}</li>`).join('')}</ul>
     <p class="muted small">${past.length ? `Semanas completas: ${past.filter((w) => w.done >= w.target).length} de ${past.length}. ` : ''}${missed ? `Treinos falhados nestas semanas: ${missed}.` : 'Sem treinos falhados.'}${reasons.length ? ` Motivos: ${reasons.map(([r, n]) => `${E.reasonLabel(r).toLowerCase()} (${n})`).join(', ')}.` : ''}</p>`;
 }
 
