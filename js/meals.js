@@ -4,7 +4,7 @@ import * as E from './engine.js';
 import { put, get, list } from './store.js';
 import { rerender, toast } from './ui.js';
 import { WEEKDAYS, MEAL_SLOTS } from './data.js';
-import { FOODS, foodG, addFoods, foodPicker, entryChip, groupFoods, mealTotals, normMeal } from './protein.js';
+import { FOODS, foodG, addFoods, foodPicker, entryChip, groupFoods, foodId, mealTotals, normMeal } from './protein.js';
 import { esc, fmtNum, fmtDate, todayISO, addDays, isoToMs, weekStart, weekday } from './util.js';
 
 const MEALS = MEAL_SLOTS;
@@ -65,7 +65,7 @@ function countPantry(iso) {
     let eaten = 0;
     for (const h of list('habits')) {
       if (h.date < since || h.date > iso) continue;
-      for (const f of h.foods || []) if (f.food === food) eaten += f.qty || 1;
+      for (const f of h.foods || []) if (foodId(f) === food) eaten += f.qty || 1;
     }
     out[food] = Math.max(0, bought - eaten);
   }
@@ -78,7 +78,7 @@ export function cavalaWeek(iso = todayISO()) {
   const from = weekStart(iso);
   let eaten = 0;
   for (let i = 0; i < 7; i++) {
-    for (const f of E.habitsFor(addDays(from, i)).foods || []) if (f.food === 'cavala') eaten += f.qty || 1;
+    for (const f of E.habitsFor(addDays(from, i)).foods || []) if (foodId(f) === 'cavala') eaten += f.qty || 1;
   }
   return { eaten, target: CAVALA_WEEK, home: pantryCounts(iso).cavala };
 }

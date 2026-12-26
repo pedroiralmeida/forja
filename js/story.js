@@ -2,7 +2,7 @@
 // Desenhada num canvas com a letra da app: treino com os exercícios, peso, proteína, creatina, sono e refeições.
 import { DAYS, MEAL_SLOTS } from './data.js';
 import * as E from './engine.js';
-import { normMeal, multLabel } from './protein.js';
+import { normMeal, multLabel, foodId } from './protein.js';
 import { modal, toast } from './ui.js';
 import { fmtNum, fmt1, fmtDuration, isoToMs, addDays, esc, fmtDate } from './util.js';
 
@@ -99,7 +99,7 @@ function workoutTitle(s) {
 function foodsText(items) {
   const merged = [];
   for (const it of items) {
-    const k = it.food || it.name;
+    const k = foodId(it);
     const m = merged.find((x) => x.k === k);
     if (m) m.qty += it.qty || 1;
     else merged.push({ k, name: it.name, qty: it.qty || 1 });

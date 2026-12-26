@@ -524,7 +524,7 @@ export const RECOVERY = {
   ],
 };
 
-export const APP_VERSION = '1.54.0';
+export const APP_VERSION = '1.54.1';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 

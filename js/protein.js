@@ -21,7 +21,7 @@ export const FOOD_SECTIONS = [
   { id: 'snacks', name: 'Frutos secos e snacks' },
   { id: 'sup', name: 'Suplementos' },
   { id: 'pratos', name: 'Pratos feitos' },
-  { id: 'custom', name: 'Os teus alimentos' },
+  { id: 'custom', name: 'Outros' }, // escritos à mão, quando o nome não diz a que secção pertencem
 ];
 // Ordem das secções em cada refeição
 const SECTION_ORDER = {
@@ -199,6 +199,23 @@ export function foodG(f) {
   return f.g === null ? (E.S().wheyProtein || 21) : f.g;
 }
 
+// O nome é que diz que alimento é: escrito à mão ou escolhido na lista, com o mesmo nome é o mesmo alimento (sem olhar a
+// maiúsculas nem acentos). Um nome que não está na lista da app fica com o id "c:nome"
+const nameKey = (t) => normTxt(t).trim().replace(/\s+/g, ' ');
+let byName = null;
+export function foodId(it) {
+  if (it.food && !it.food.startsWith('c:')) return it.food;
+  byName = byName || new Map(FOODS.map((f) => [nameKey(f.name), f.id]));
+  const k = nameKey(it.name || (it.food || '').slice(2));
+  return byName.get(k) || `c:${k}`;
+}
+// Secção de um alimento escrito à mão: a do alimento da lista que começa pela mesma palavra (Leite…, Pão…)
+function guessCat(name) {
+  const [first] = nameKey(name).split(' ');
+  if (/^espar(g|reg)/.test(first)) return 'legumes';
+  return FOODS.find((f) => nameKey(f.name).split(/[ ,]/)[0] === first)?.cat || 'custom';
+}
+
 // Catálogo + alimentos escritos à mão (com nome) já usados. Numa refeição, primeiro o que já comeste
 // nessa refeição, depois o que costuma entrar nela; a seguir, o mais usado nos últimos 60 dias.
 function catalog(meal = null, withRemoved = false) {
@@ -214,13 +231,14 @@ function buildCatalog(meal, withRemoved) {
   const custom = new Map();
   for (const h of list('habits')) {
     for (const it of h.foods || []) {
+      const id = foodId(it);
       if (h.date >= from && h.date < today) {
-        count.set(it.food, (count.get(it.food) || 0) + 1);
-        if (meal && normMeal(it.meal) === meal) inMeal.set(it.food, (inMeal.get(it.food) || 0) + 1);
+        count.set(id, (count.get(id) || 0) + 1);
+        if (meal && normMeal(it.meal) === meal) inMeal.set(id, (inMeal.get(id) || 0) + 1);
       }
-      if (it.food && it.food.startsWith('c:') && it.qty) {
-        const prev = custom.get(it.food);
-        if (!prev || (it.at || 0) > prev.at) custom.set(it.food, { id: it.food, cat: 'custom', name: it.name, portion: 'como da última vez', g: r1(it.g / it.qty), at: it.at || 0, meals: it.meal ? [normMeal(it.meal)] : [] });
+      if (id.startsWith('c:') && it.qty) {
+        const prev = custom.get(id);
+        if (!prev || (it.at || 0) > prev.at) custom.set(id, { id, cat: guessCat(it.name), name: it.name, portion: 'como da última vez', g: r1(it.g / it.qty), at: it.at || 0, meals: it.meal ? [normMeal(it.meal)] : [] });
       }
     }
   }
@@ -268,7 +286,7 @@ function applySearch(pick) {
 
 // O mesmo alimento registado mais do que uma vez na mesma refeição aparece uma só vez, com as porções somadas (×2).
 // Os registos continuam separados nos dados; mudar as porções ou tirar vale para todos os do grupo
-const foodKey = (it) => `${normMeal(it.meal) || 'none'} ${normTxt(it.name)}`;
+const foodKey = (it) => `${normMeal(it.meal) || 'none'} ${foodId(it)}`;
 export function groupFoods(items) {
   const groups = new Map();
   for (const it of items) groups.set(foodKey(it), [...(groups.get(foodKey(it)) || []), it]);
@@ -433,10 +451,10 @@ export function addFoods(iso, items, meta = {}, label = 'Refeição') {
 }
 
 // Alimentos fora da lista: ficam em settings.deletedFoods (hiddenFoods é o nome antigo, dos que só se escondiam)
-const removedFoods = () => new Set([...(E.S().deletedFoods || []), ...(E.S().hiddenFoods || [])]);
+const removedFoods = () => new Set([...(E.S().deletedFoods || []), ...(E.S().hiddenFoods || [])].map((food) => foodId({ food })));
 function setRemoved(id, on) {
   const S = E.S();
-  const without = (l) => (l || []).filter((x) => x !== id);
+  const without = (l) => (l || []).filter((food) => foodId({ food }) !== id);
   setSettings({ deletedFoods: on ? [...without(S.deletedFoods), id] : without(S.deletedFoods), hiddenFoods: without(S.hiddenFoods) });
 }
 
@@ -446,7 +464,7 @@ async function manageFoods() {
   const foods = [...catalog(null, true)].sort((a, b) => a.name.localeCompare(b.name, 'pt'));
   const btn = (off) => `<button type="button" class="btn ${off ? 'secondary' : 'ghost'} small" data-toggle-food>${off ? 'Voltar a pôr' : 'Remover'}</button>`;
   const row = (f) => `<div class="food-manage-row ${removed.has(f.id) ? 'off' : ''}" data-row="${esc(f.id)}" data-name="${esc(normTxt(f.name))}">
-      <span>${esc(f.name)} <span class="muted small">${fmtNum(foodG(f))} g${f.id.startsWith('c:') ? ', criado por ti' : ''}</span></span>
+      <span>${esc(f.name)} <span class="muted small">${fmtNum(foodG(f))} g</span></span>
       ${btn(removed.has(f.id))}
     </div>`;
   const group = (title, l) => (l.length ? `<section><h3>${title}</h3>${l.map(row).join('')}</section>` : '');
@@ -664,16 +682,14 @@ export function bindProtein(root, isoDefault) {
     const fa = e.target.closest('[data-form="food-add"]');
     if (fa) {
       e.preventDefault();
-      const g = parseNum(fa.g.value);
       const name = fa.what.value.trim();
+      // Um nome que já existe é esse alimento; sem gramas escritos, valem os dele
+      const food = catalog(null, true).find((x) => x.id === foodId({ name })) || { id: foodId({ name }), name, portion: null };
+      const g = !fa.g.value.trim() && food.g !== undefined ? foodG(food) : parseNum(fa.g.value);
       if (!name) { toast('Escreve o nome do alimento.'); fa.what.focus(); return; }
       if (g === null || g < 0 || g > 300) { toast('Escreve os gramas de proteína (0 se não tiver), por exemplo 10.'); fa.g.focus(); return; }
       const scope = fa.closest('[data-meal-scope]');
-      // Escrever o nome de um alimento removido volta a pô-lo na lista
-      const removed = removedFoods();
-      const back = catalog(null, true).find((x) => removed.has(x.id) && normTxt(x.name) === normTxt(name));
-      const food = back || { id: `c:${name.toLowerCase().replace(/\s+/g, ' ')}`, name, portion: null };
-      if (removed.has(food.id)) setRemoved(food.id, false);
+      if (removedFoods().has(food.id)) setRemoved(food.id, false); // escrever o nome de um alimento removido volta a pô-lo na lista
       addFood(iso, food, 1, g, scope ? scope.dataset.mealScope : pickMeal || mealAt());
       return;
     }
