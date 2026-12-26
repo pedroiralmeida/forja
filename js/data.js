@@ -524,7 +524,7 @@ export const RECOVERY = {
   ],
 };
 
-export const APP_VERSION = '1.53.0';
+export const APP_VERSION = '1.54.0';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
@@ -671,12 +671,12 @@ export const DEFAULT_SETTINGS = {
   sound: true,
   vibrate: true,
   lockScreenRest: true,
-  hiddenFoods: [], // alimentos escondidos dos botões de registo (continuam nas sugestões e no histórico)
+  hiddenFoods: [], // nome antigo de deletedFoods (alimentos que só se escondiam); conta como removido
   bands: [ // bandas elásticas que tens (ajuda em kg); juntam-se mais no treino ou em Definições
     { id: 'b10', label: '10 kg', kg: 10 },
     { id: 'b20', label: '20 kg', kg: 20 },
   ],
-  deletedFoods: [], // alimentos criados à mão que foram apagados das opções (os registos feitos ficam)
+  deletedFoods: [], // alimentos removidos da lista de opções (os registos feitos e as sugestões ficam)
   wakeLock: true,
   theme: 'auto',
   baseline: { date: null, bench: { w: 80, reps: 2, rpe: 10 }, pullups: 10, bw: 64 },

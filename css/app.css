@@ -484,6 +484,7 @@ body.has-rest #toast-root { bottom: calc(var(--nav-h) + 80px + env(safe-area-ins
 .pick-search { position: sticky; top: 0; z-index: 1; background: var(--surface); padding-bottom: 10px; }
 .modal.pick h3 { font-size: 20px; margin: 14px 0 8px; }
 .modal.pick h3:first-child { margin-top: 2px; }
+.modal.pick section + section h3 { margin-top: 18px; }
 .modal.pick h4 { margin: 14px 0 0; font: 600 14px/1.3 var(--f-body); color: var(--muted); }
 .idea { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 9px 2px; text-align: left; font: inherit; color: var(--ink); background: none; border: 0; border-bottom: 1px solid var(--line); cursor: pointer; }
 .idea.full { padding: 12px 14px; margin-bottom: 8px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; }
@@ -859,10 +860,10 @@ body.has-rest .theme-fab { bottom: calc(var(--nav-h) + 84px + env(safe-area-inse
 .sleep-pick .toggle.sleep-lt7.on { background: var(--red); border-color: var(--red); color: #fff; }
 .hw-sleep.bad { color: var(--red, #D64545); }
 .food-manage { justify-self: start; font-size: 14px; }
-.food-manage-list { display: grid; gap: 6px; max-height: 55vh; overflow: auto; margin-top: 8px; }
-.food-manage-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.food-manage-row.is-deleted label { text-decoration: line-through; opacity: .5; }
-.link.danger { color: var(--red); }
+.food-manage-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; border-bottom: 1px solid var(--line); }
+.food-manage-row[hidden] { display: none; }
+.food-manage-row.off > span { opacity: .55; }
+.food-manage-row .btn { flex: none; }
 
 /* Aquecimento no início do treino */
 .warmup-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }

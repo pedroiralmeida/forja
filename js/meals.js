@@ -4,7 +4,7 @@ import * as E from './engine.js';
 import { put, get, list } from './store.js';
 import { rerender, toast } from './ui.js';
 import { WEEKDAYS, MEAL_SLOTS } from './data.js';
-import { FOODS, foodG, addFoods, foodPicker, entryChip, mealTotals, normMeal } from './protein.js';
+import { FOODS, foodG, addFoods, foodPicker, entryChip, groupFoods, mealTotals, normMeal } from './protein.js';
 import { esc, fmtNum, fmtDate, todayISO, addDays, isoToMs, weekStart, weekday } from './util.js';
 
 const MEALS = MEAL_SLOTS;
@@ -221,13 +221,13 @@ export function mealsPanel() {
       return `<li class="meal ${its.length ? 'has-food' : ''}">
         <div class="meal-top"><span class="meal-name">${esc(m.name)}</span>${canLog && its.length ? `<span class="meal-g num">${fmtNum(tot[m.id] || 0)} g</span>` : ''}</div>
         <p class="meal-when muted small">${esc(info.times[m.id] || '')}</p>
-        ${canLog && its.length ? `<div class="chips meal-eaten">${its.map(entryChip).join('')}</div>` : ''}
+        ${canLog && its.length ? `<div class="chips meal-eaten">${groupFoods(its).map(entryChip).join('')}</div>` : ''}
         ${suggestionBlock(m, { canEat: canLog, eatenThis })}
         ${m.id === 'pa' && hasKind('creatine', iso) ? '<p class="meal-tip muted small">Toma a creatina aqui, para não te esqueceres.</p>' : ''}
         ${canLog ? `<details class="meal-add" data-meal-add="${m.id}" ${openAdd === m.id ? 'open' : ''}><summary>${its.length ? 'Juntar mais alimentos' : 'Registar o que comi'}</summary>${openAdd === m.id ? foodPicker(m.id) : ''}</details>` : ''}
       </li>`;
     }).join('')}</ol>
-    ${noMeal.length ? `<div class="meal-none"><p class="muted small">Registado sem refeição (antes de a app separar por refeições):</p><div class="chips">${noMeal.map(entryChip).join('')}</div></div>` : ''}
+    ${noMeal.length ? `<div class="meal-none"><p class="muted small">Registado sem refeição (antes de a app separar por refeições):</p><div class="chips">${groupFoods(noMeal).map(entryChip).join('')}</div></div>` : ''}
     <p class="meal-total">${canLog ? `Registado ${esc(dayWord(iso))}: <strong class="num">${fmtNum(h.protein || 0)} g</strong> de ${p.target} g. ` : ''}Seguindo as sugestões: cerca de ${planTotal} g.${planTotal < p.target ? ' Fica abaixo da meta: reforça o lanche ou o jantar, por exemplo com leite e whey.' : ''}</p>
     <p class="muted small">Os valores são aproximados.${pantryLine ? ` Em casa, pelas contas da app: ${esc(pantryLine)}.` : ''}</p>
   </section>`;

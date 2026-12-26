@@ -201,11 +201,11 @@ export function foodG(f) {
 
 // Catálogo + alimentos escritos à mão (com nome) já usados. Numa refeição, primeiro o que já comeste
 // nessa refeição, depois o que costuma entrar nela; a seguir, o mais usado nos últimos 60 dias.
-function catalog(meal = null, includeHidden = false) {
-  return E.cachedAll(`catalog ${meal} ${includeHidden}`, () => buildCatalog(meal, includeHidden));
+function catalog(meal = null, withRemoved = false) {
+  return E.cachedAll(`catalog ${meal} ${withRemoved}`, () => buildCatalog(meal, withRemoved));
 }
 
-function buildCatalog(meal, includeHidden) {
+function buildCatalog(meal, withRemoved) {
   // Conta só os dias anteriores a hoje: assim a ordem não muda enquanto escolhes (os alimentos ficam parados no sítio)
   const today = todayISO();
   const from = addDays(today, -60);
@@ -225,10 +225,9 @@ function buildCatalog(meal, includeHidden) {
     }
   }
   const all = [...FOODS, ...[...custom.values()].sort((a, b) => a.name.localeCompare(b.name, 'pt'))];
-  const hidden = new Set(E.S().hiddenFoods || []);
-  const deleted = new Set(E.S().deletedFoods || []);
+  const removed = withRemoved ? new Set() : removedFoods();
   return all
-    .filter((f) => !deleted.has(f.id) && (includeHidden || !hidden.has(f.id)))
+    .filter((f) => !removed.has(f.id))
     .map((f, i) => ({ ...f, uses: count.get(f.id) || 0, mealUses: inMeal.get(f.id) || 0, hint: meal && (f.meals || []).includes(meal) ? 1 : 0, i }))
     .sort((a, b) => b.mealUses - a.mealUses || b.hint - a.hint || b.uses - a.uses || a.i - b.i);
 }
@@ -267,9 +266,31 @@ function applySearch(pick) {
   if (what && q && !hits && !what.dataset.touched) what.value = inp.value.trim();
 }
 
+// O mesmo alimento registado mais do que uma vez na mesma refeição aparece uma só vez, com as porções somadas (×2).
+// Os registos continuam separados nos dados; mudar as porções ou tirar vale para todos os do grupo
+const foodKey = (it) => `${normMeal(it.meal) || 'none'} ${normTxt(it.name)}`;
+export function groupFoods(items) {
+  const groups = new Map();
+  for (const it of items) groups.set(foodKey(it), [...(groups.get(foodKey(it)) || []), it]);
+  return [...groups.values()].map(joinFood);
+}
+function joinFood(its) {
+  if (its.length === 1) return its[0];
+  const base = its.find((x) => !String(x.food).startsWith('c:')) || its[0];
+  const option = its.find((x) => x.option)?.option;
+  return { ...base, ...(option ? { option } : {}), qty: Math.round(its.reduce((a, x) => a + (x.qty || 1), 0) * 100) / 100, g: r1(its.reduce((a, x) => a + (x.g || 0), 0)) };
+}
+// Todos os registos do grupo a que pertence o registo id
+function sameFood(h, id) {
+  const it = (h.foods || []).find((x) => x.id === id);
+  return it ? h.foods.filter((x) => foodKey(x) === foodKey(it)) : [];
+}
+const byTime = (l) => l.sort((a, b) => (a.at || 0) - (b.at || 0));
+const times = (q) => (q && q !== 1 ? ` ×${multLabel(q)}` : '');
+
 // Alimento registado: carregar no nome muda as porções; o × tira-o
 export function entryChip(it) {
-  return `<span class="eaten-item"><button type="button" class="eaten-edit" data-food-edit="${esc(it.id)}" title="Mudar as porções" aria-label="Mudar as porções de ${esc(it.name)}">${it.qty && it.qty !== 1 ? `${esc(multLabel(it.qty))} × ` : ''}${esc(it.name)} <span class="fg">${fmtNum(it.g)} g</span></button><button type="button" class="eaten-del" data-food-del="${esc(it.id)}" aria-label="Tirar ${esc(it.name)}">×</button></span>`;
+  return `<span class="eaten-item"><button type="button" class="eaten-edit" data-food-edit="${esc(it.id)}" title="Mudar as porções" aria-label="Mudar as porções de ${esc(it.name)}">${esc(it.name)}${times(it.qty) ? ` <strong>${times(it.qty).trim()}</strong>` : ''} <span class="fg">${fmtNum(it.g)} g</span></button><button type="button" class="eaten-del" data-food-del="${esc(it.id)}" aria-label="Tirar ${esc(it.name)}">×</button></span>`;
 }
 
 export function mealTotals(h) {
@@ -313,7 +334,7 @@ export function foodPicker(meal = null) {
       <div class="chips">${x.items.map((f) => foodChip(f, !inMeal(f))).join('')}</div>
     </details>`).join('')}
     <p class="muted small food-none" hidden>Nada encontrado. Junta-o em «Outro alimento», aqui em baixo.</p>
-    <button type="button" class="link small food-manage" data-food-manage>Gerir alimentos${(E.S().hiddenFoods || []).length ? ` (${(E.S().hiddenFoods || []).length} ${(E.S().hiddenFoods || []).length === 1 ? 'escondido' : 'escondidos'})` : ''}</button>
+    <button type="button" class="link small food-manage" data-food-manage>Remover alimentos da lista${removedFoods().size ? ` (${removedFoods().size} ${removedFoods().size === 1 ? 'removido' : 'removidos'})` : ''}</button>
     <form class="prot-form" data-form="food-add">
       <input name="what" autocomplete="off" class="input prot-what" placeholder="Outro alimento" aria-label="Nome do alimento">
       <span class="with-unit"><input name="g" inputmode="decimal" autocomplete="off" class="input num" placeholder="10" aria-label="Gramas de proteína"><i>g</i></span>
@@ -332,7 +353,7 @@ function eatenByMeal(h) {
     const its = items.filter((it) => (normMeal(it.meal) || 'none') === g);
     if (!its.length) return '';
     const sum = r1(its.reduce((a, it) => a + (it.g || 0), 0));
-    return `<div class="eaten-group"><div class="eaten-head muted small">${esc(mealName(g))}: ${fmtNum(sum)} g</div><div class="chips">${its.map(entryChip).join('')}</div></div>`;
+    return `<div class="eaten-group"><div class="eaten-head muted small">${esc(mealName(g))}: ${fmtNum(sum)} g</div><div class="chips">${groupFoods(its).map(entryChip).join('')}</div></div>`;
   }).join('')}</div>`;
 }
 
@@ -389,8 +410,9 @@ function addFood(iso, f, qty, gOverride, meal) {
   const g = r1(gOverride ?? foodG(f) * qty);
   const entry = { id: uid(), food: f.id, name: f.name, portion: f.portion || null, qty, g, at: Date.now(), meal: meal || mealAt() };
   const total = r1(Math.max(0, (h.protein || 0) + g));
-  save(iso, { protein: total, foods: [...(h.foods || []), entry] },
-    `${mealName(entry.meal)}: ${qty !== 1 ? `${multLabel(qty)} × ` : ''}${f.name}, +${fmtNum(g)} g. ${dayTxt(iso)}: ${fmtNum(total)} g`,
+  const foods = [...(h.foods || []), entry];
+  save(iso, { protein: total, foods },
+    `${mealName(entry.meal)}: ${f.name}${times(joinFood(sameFood({ foods }, entry.id)).qty)}, +${fmtNum(g)} g. ${dayTxt(iso)}: ${fmtNum(total)} g`,
     (cur) => ({ protein: r1(Math.max(0, (cur.protein || 0) - g)), foods: (cur.foods || []).filter((x) => x.id !== entry.id) }));
 }
 
@@ -410,66 +432,78 @@ export function addFoods(iso, items, meta = {}, label = 'Refeição') {
     (cur) => ({ protein: r1(Math.max(0, (cur.protein || 0) - add)), foods: (cur.foods || []).filter((x) => !ids.has(x.id)) }));
 }
 
-// Escolher que alimentos aparecem nos botões. Os da app escondem-se; os criados à mão podem ser apagados.
-// Em ambos os casos, o que já registaste não muda (tira um registo errado com o × na refeição).
+// Alimentos fora da lista: ficam em settings.deletedFoods (hiddenFoods é o nome antigo, dos que só se escondiam)
+const removedFoods = () => new Set([...(E.S().deletedFoods || []), ...(E.S().hiddenFoods || [])]);
+function setRemoved(id, on) {
+  const S = E.S();
+  const without = (l) => (l || []).filter((x) => x !== id);
+  setSettings({ deletedFoods: on ? [...without(S.deletedFoods), id] : without(S.deletedFoods), hiddenFoods: without(S.hiddenFoods) });
+}
+
+// Tirar alimentos da lista de opções, e voltar a pô-los. O que já está registado nos dias não muda
 async function manageFoods() {
-  const hidden = new Set(E.S().hiddenFoods || []);
-  const deleted = new Set(E.S().deletedFoods || []);
+  const removed = removedFoods();
   const foods = [...catalog(null, true)].sort((a, b) => a.name.localeCompare(b.name, 'pt'));
-  const row = (f) => `<div class="food-manage-row" data-row="${esc(f.id)}">
-      <label class="field-check"><input type="checkbox" data-fid="${esc(f.id)}" ${hidden.has(f.id) ? '' : 'checked'}> ${esc(f.name)} <span class="muted small">${fmtNum(foodG(f))} g</span></label>
-      ${f.id.startsWith('c:') ? `<button type="button" class="link small danger" data-del-food="${esc(f.id)}">Apagar</button>` : ''}
+  const btn = (off) => `<button type="button" class="btn ${off ? 'secondary' : 'ghost'} small" data-toggle-food>${off ? 'Voltar a pôr' : 'Remover'}</button>`;
+  const row = (f) => `<div class="food-manage-row ${removed.has(f.id) ? 'off' : ''}" data-row="${esc(f.id)}" data-name="${esc(normTxt(f.name))}">
+      <span>${esc(f.name)} <span class="muted small">${fmtNum(foodG(f))} g${f.id.startsWith('c:') ? ', criado por ti' : ''}</span></span>
+      ${btn(removed.has(f.id))}
     </div>`;
-  const ok = await modal({
-    title: 'Alimentos nos botões',
-    body: `<p class="muted small">Tira o visto para esconder. Os alimentos que criaste em "Outro alimento" também podem ser apagados. Vale para todos os dispositivos e o que já registaste não muda.</p>
-      <div class="food-manage-list">${foods.map(row).join('')}</div>`,
-    actions: [
-      { label: 'Cancelar', value: false, kind: 'ghost' },
-      { label: 'Guardar', value: true, kind: 'primary', fn: (wrap) => {
-        hidden.clear();
-        wrap.querySelectorAll('[data-fid]').forEach((c) => { if (!c.checked && !deleted.has(c.dataset.fid)) hidden.add(c.dataset.fid); });
-      } },
-    ],
+  const group = (title, l) => (l.length ? `<section><h3>${title}</h3>${l.map(row).join('')}</section>` : '');
+  let changed = false;
+  await modal({
+    title: 'Remover alimentos da lista',
+    cls: 'pick',
+    autofocus: false,
+    body: `<div class="pick-search"><input type="search" class="input" data-manage-search placeholder="Procurar alimento" autocomplete="off" aria-label="Procurar alimento"></div>
+      <p class="muted small">Um alimento removido deixa de aparecer nas opções, em todos os dispositivos, até o voltares a pôr aqui. O que já registaste não muda.</p>
+      ${group('Removidos', foods.filter((f) => removed.has(f.id)))}
+      ${group('Na lista', foods.filter((f) => !removed.has(f.id)))}
+      <p class="muted" data-manage-none hidden>Nenhum alimento com esse nome.</p>`,
+    actions: [{ label: 'Fechar', value: null, kind: 'primary' }],
     onMount: (wrap) => {
       wrap.addEventListener('click', (e) => {
-        const d = e.target.closest('[data-del-food]');
-        if (!d) return;
-        const id = d.dataset.delFood;
-        const r = wrap.querySelector(`[data-row="${CSS.escape(id)}"]`);
-        if (deleted.has(id)) {
-          deleted.delete(id);
-          r.classList.remove('is-deleted');
-          d.textContent = 'Apagar';
-        } else {
-          deleted.add(id);
-          r.classList.add('is-deleted');
-          d.textContent = 'Anular';
-        }
+        const b = e.target.closest('[data-toggle-food]');
+        if (!b) return;
+        const r = b.closest('[data-row]');
+        const off = !removedFoods().has(r.dataset.row);
+        setRemoved(r.dataset.row, off);
+        changed = true;
+        r.classList.toggle('off', off);
+        b.outerHTML = btn(off);
+        r.querySelector('[data-toggle-food]').focus({ preventScroll: true });
+      });
+      wrap.querySelector('[data-manage-search]').addEventListener('input', (e) => {
+        const words = normTxt(e.target.value.trim()).split(/\s+/).filter(Boolean);
+        let hits = 0;
+        wrap.querySelectorAll('.modal-body section').forEach((sec) => {
+          let any = false;
+          sec.querySelectorAll('[data-row]').forEach((r) => { r.hidden = !words.every((w) => wordHit(r.dataset.name, w)); if (!r.hidden) { any = true; hits++; } });
+          sec.hidden = !any;
+        });
+        wrap.querySelector('[data-manage-none]').hidden = hits > 0;
       });
     },
   });
-  if (!ok) return;
-  setSettings({ hiddenFoods: [...hidden], deletedFoods: [...deleted] });
-  rerender();
-  const nd = foods.filter((f) => deleted.has(f.id)).length;
-  toast(nd ? `${nd} ${nd === 1 ? 'alimento apagado' : 'alimentos apagados'} das opções` : hidden.size ? `${hidden.size} ${hidden.size === 1 ? 'alimento escondido' : 'alimentos escondidos'}` : 'Todos os alimentos visíveis');
+  if (changed) rerender();
 }
 
 function deleteEntry(iso, id) {
   const h = E.habitsFor(iso);
-  const it = (h.foods || []).find((x) => x.id === id);
-  if (!it) return;
+  const its = sameFood(h, id);
+  if (!its.length) return;
+  const it = joinFood(its);
   const total = r1(Math.max(0, (h.protein || 0) - (it.g || 0)));
-  save(iso, { protein: total, foods: (h.foods || []).filter((x) => x !== it) }, `Tirado: ${it.name}. ${dayTxt(iso)}: ${fmtNum(total)} g`,
-    (cur) => ({ protein: r1((cur.protein || 0) + (it.g || 0)), foods: [...(cur.foods || []), it].sort((a, b) => (a.at || 0) - (b.at || 0)) }));
+  save(iso, { protein: total, foods: h.foods.filter((x) => !its.includes(x)) }, `Tirado: ${it.name}${times(it.qty)}. ${dayTxt(iso)}: ${fmtNum(total)} g`,
+    (cur) => ({ protein: r1((cur.protein || 0) + (it.g || 0)), foods: byTime([...(cur.foods || []), ...its]) }));
 }
 
 // Mudar as porções de um alimento já registado; a proteína acompanha (mesma proteína por porção)
 async function editEntry(iso, id) {
   const h = E.habitsFor(iso);
-  const it = (h.foods || []).find((x) => x.id === id);
-  if (!it) return;
+  const found = sameFood(h, id);
+  if (!found.length) return;
+  const it = joinFood(found);
   const q0 = it.qty || 1;
   const per = (it.g || 0) / q0;
   let q = q0;
@@ -510,15 +544,16 @@ async function editEntry(iso, id) {
   if (res === 'del') { deleteEntry(iso, id); return; }
   if (res !== 'save' || q === q0) return;
   const cur = E.habitsFor(iso);
-  const entry = (cur.foods || []).find((x) => x.id === id);
-  if (!entry) return;
+  const its = sameFood(cur, id);
+  if (!its.length) return;
+  const entry = joinFood(its);
   const g = r1(per * q);
   const diff = r1(g - (entry.g || 0));
   const total = r1(Math.max(0, (cur.protein || 0) + diff));
-  const updated = { ...entry, qty: q, g };
-  save(iso, { protein: total, foods: cur.foods.map((x) => (x.id === id ? updated : x)) },
+  const updated = { ...entry, qty: q, g }; // o grupo passa a um só registo
+  save(iso, { protein: total, foods: cur.foods.filter((x) => x.id === entry.id || !its.includes(x)).map((x) => (x.id === entry.id ? updated : x)) },
     `${entry.name}: ${multLabel(q)} ${q === 1 ? 'porção' : 'porções'}, ${fmtNum(g)} g. ${dayTxt(iso)}: ${fmtNum(total)} g`,
-    (c) => ({ protein: r1(Math.max(0, (c.protein || 0) - diff)), foods: (c.foods || []).map((x) => (x.id === id ? entry : x)) }));
+    (c) => ({ protein: r1(Math.max(0, (c.protein || 0) - diff)), foods: byTime([...(c.foods || []).filter((x) => x.id !== entry.id), ...its]) }));
 }
 
 function setRow(root, attr, value) {
@@ -634,12 +669,11 @@ export function bindProtein(root, isoDefault) {
       if (!name) { toast('Escreve o nome do alimento.'); fa.what.focus(); return; }
       if (g === null || g < 0 || g > 300) { toast('Escreve os gramas de proteína (0 se não tiver), por exemplo 10.'); fa.g.focus(); return; }
       const scope = fa.closest('[data-meal-scope]');
-      const food = { id: `c:${name.toLowerCase().replace(/\s+/g, ' ')}`, name, portion: null };
-      // Voltar a criar um alimento apagado ou escondido torna-o a mostrar
-      const S = E.S();
-      if ((S.deletedFoods || []).includes(food.id) || (S.hiddenFoods || []).includes(food.id)) {
-        setSettings({ deletedFoods: (S.deletedFoods || []).filter((x) => x !== food.id), hiddenFoods: (S.hiddenFoods || []).filter((x) => x !== food.id) });
-      }
+      // Escrever o nome de um alimento removido volta a pô-lo na lista
+      const removed = removedFoods();
+      const back = catalog(null, true).find((x) => removed.has(x.id) && normTxt(x.name) === normTxt(name));
+      const food = back || { id: `c:${name.toLowerCase().replace(/\s+/g, ' ')}`, name, portion: null };
+      if (removed.has(food.id)) setRemoved(food.id, false);
       addFood(iso, food, 1, g, scope ? scope.dataset.mealScope : pickMeal || mealAt());
       return;
     }

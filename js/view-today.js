@@ -143,7 +143,7 @@ function habitsCard(realToday, trainingDayToday, recoveryToday) {
         const c = cavalaWeek(today);
         const done = c.eaten >= c.target;
         const home = c.home === null || c.home === undefined ? '' : c.home > 0 ? ` Em casa: ${fmtNum(c.home)} ${c.home === 1 ? 'lata' : 'latas'}.` : ' Não tens latas em casa: compra mais.';
-        return `<div class="daily-row"><div class="daily-label">Cavala</div><div class="daily-value"><span>${done ? `${icons.check} ` : ''}<strong class="num">${fmtNum(c.eaten)} de ${c.target}</strong> latas esta semana.</span> <span class="muted small">${done ? 'Ómega-3 da semana feito.' : `Come cavala, pelo ómega-3.${home}`}</span></div></div>`;
+        return `<div class="daily-row"><div class="daily-label">Cavala</div><div class="daily-value"><span><strong class="num">${fmtNum(c.eaten)} de ${c.target}</strong> latas esta semana.</span> <span class="muted small">${done ? 'Ómega-3 da semana feito.' : `Come cavala, pelo ómega-3.${home}`}</span></div></div>`;
       })() : ''}
       <div class="daily-row">
         <div class="daily-label">Peso ${isToday ? 'de hoje' : `de ${esc(dayWord(today))}`}</div>
