@@ -735,6 +735,7 @@ export function reasonLabel(v) {
 // Estado de uma semana (segunda a domingo). Contam os treinos registados e os dias marcados como "treinei mas não registei".
 //   done   treinos obrigatórios feitos: em cada sítio, até aos que o plano pede (um Supera a mais não tapa a falta de um Estádio)
 //   extra  os outros
+//   missed dias de treino que passaram e não foram repostos nessa semana (os que foram têm o estado 'reposto')
 export function weekStatus(iso = todayISO()) {
   return cached(`status ${iso}`, () => calcStatus(iso));
 }
@@ -771,7 +772,13 @@ function calcStatus(iso) {
   }
   const done = Math.min(byPlace.supera, planned.supera) + Math.min(byPlace.estadio, planned.estadio);
   const deficit = { supera: Math.max(0, planned.supera - byPlace.supera), estadio: Math.max(0, planned.estadio - byPlace.estadio) };
-  const missed = days.filter((d) => d.status === 'falhado');
+  // Um treino que não se fez no seu dia só falhou se não foi reposto na mesma semana: com 4 de 4 não há falhados
+  const skipped = days.filter((d) => d.status === 'falhado');
+  const ahead = days.filter((d) => d.status === 'por-fazer' && isTraining(d.plan)).length;
+  const lost = Math.max(0, Math.min(skipped.length, target - done - ahead));
+  // Os que ficam por fazer são os do sítio que está em falta e, desses, os últimos (repõe-se primeiro o mais antigo)
+  const missed = [...skipped].reverse().sort((a, b) => (deficit[b.plan] > 0) - (deficit[a.plan] > 0)).slice(0, lost).sort((a, b) => byText(a.date, b.date));
+  for (const d of skipped) if (!missed.includes(d)) d.status = 'reposto';
   return { week: ws, plan, planned, target, done, byPlace, deficit, missed, days, extra: ss.length + unlogged - done };
 }
 
@@ -783,6 +790,7 @@ export function missedDays(iso = todayISO()) {
     const p = planFor(d);
     if (p !== 'supera' && p !== 'estadio') continue;
     if (sessionsOn(d).length || dayNote(d)) continue;
+    if (weekStatus(d).days.find((x) => x.date === d).status === 'reposto') continue;
     out.push({ date: d, plan: p });
   }
   return out;
@@ -837,11 +845,11 @@ export function adherence(weeks = 8, iso = todayISO()) {
     if (!w.done && !w.extra && !w.days.some((x) => (x.plan === 'supera' || x.plan === 'estadio') && x.status !== 'antes')) continue;
     out.push(w);
   }
+  // Falhados a sério: só de semanas que já acabaram (nesta ainda se podem repor)
+  const missed = out.filter((w) => w.week < weekStart(iso)).flatMap((w) => w.missed);
   const reasons = {};
-  for (const n of list('days')) {
-    if (n.reason && n.reason !== 'nao-registado') reasons[n.reason] = (reasons[n.reason] || 0) + 1;
-  }
-  return { weeks: out, reasons };
+  for (const { note } of missed) if (note && note.reason) reasons[note.reason] = (reasons[note.reason] || 0) + 1;
+  return { weeks: out, missed: missed.length, reasons };
 }
 
 // Horário de um sítio num dia: { open: bool, from, to }

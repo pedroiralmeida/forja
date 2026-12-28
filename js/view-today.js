@@ -198,13 +198,13 @@ function habitsCard(realToday, trainingDayToday, recoveryToday) {
   </section>`;
 }
 
-// Os 7 dias da semana: feito, falhado, por fazer, descanso
+// Os 7 dias da semana: feito, por repor, reposto, por fazer, descanso
 function weekDots(st, today) {
   const { places } = E.weekAhead(st.week, E.superaShut());
-  const lbl = { feito: 'feito', extra: 'treino extra', falhado: 'falhado', 'por-fazer': 'por fazer', livre: 'sem treino', antes: 'antes de começares' };
+  const lbl = { feito: 'feito', extra: 'treino extra', falhado: 'por repor', reposto: 'reposto noutro dia', 'por-fazer': 'por fazer', livre: 'sem treino', antes: 'antes de começares' };
   return `<div class="week-dots" aria-label="Dias desta semana">${st.days.map((d) => {
     const t = d.plan === 'supera' || d.plan === 'estadio';
-    const kind = d.status === 'feito' || d.status === 'extra' ? 'done' : d.status === 'falhado' ? 'miss' : t || E.isFlex(d.plan) ? 'todo' : 'rest';
+    const kind = d.status === 'feito' || d.status === 'extra' ? 'done' : d.status === 'falhado' ? 'miss' : d.status === 'reposto' ? 'rest' : t || E.isFlex(d.plan) ? 'todo' : 'rest';
     const letter = WEEKDAYS[weekday(d.date)].slice(0, 3);
     const makeup = E.isFlex(d.plan) && places[d.date];
     const what = makeup ? `repor no ${PLACE_NAME[makeup]}` : d.plan === 'livre-supera' ? 'reposição no Supera' : E.isFlex(d.plan) ? 'reposição' : PLACE_NAME[d.plan] || d.plan;

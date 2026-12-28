@@ -34,8 +34,10 @@ function calendar() {
       const p = E.planFor(iso);
       const note = E.dayNote(iso);
       const unlogged = note && note.reason === 'nao-registado';
-      const miss = !t && !unlogged && !future && iso < today && iso >= from && (p === 'supera' || p === 'estadio');
-      const label = `${fmtDate(iso, { weekday: 'short', day: 'numeric', month: 'short' })}${t || unlogged ? ': treino' : ''}${miss ? `: falhado${note && note.reason ? ` (${E.reasonLabel(note.reason).toLowerCase()})` : ''}` : ''}${km ? `${t ? ' e' : ':'} ${fmt1(km)} km` : ''}`;
+      const off = !t && !unlogged && !future && iso < today && iso >= from && (p === 'supera' || p === 'estadio');
+      const madeUp = off && E.weekStatus(iso).days[d].status === 'reposto';
+      const miss = off && !madeUp;
+      const label = `${fmtDate(iso, { weekday: 'short', day: 'numeric', month: 'short' })}${t || unlogged ? ': treino' : ''}${off ? `: ${madeUp ? 'reposto noutro dia' : iso >= weekStart(today) ? 'por repor' : 'falhado'}${note && note.reason ? ` (${E.reasonLabel(note.reason).toLowerCase()})` : ''}` : ''}${km ? `${t ? ' e' : ':'} ${fmt1(km)} km` : ''}`;
       cells += `<span class="cal-cell ${t || unlogged ? 't' : ''} ${miss ? 'm' : ''} ${km ? 'r' : ''} ${future ? 'f' : ''} ${iso === today ? 'today' : ''}" style="grid-column:${w + 1};grid-row:${d + 1}" title="${esc(label)}"></span>`;
     }
   }
@@ -52,14 +54,13 @@ function adherenceBlock() {
   if (!a.weeks.length) return '';
 
   const past = a.weeks.filter((w) => addDays(w.week, 6) < todayISO());
-  const missed = a.weeks.reduce((n, w) => n + w.missed.length, 0);
   const reasons = Object.entries(a.reasons).sort((x, y) => y[1] - x[1]);
   return `<h3 class="sub-title">Semanas</h3>
     <ul class="adh-list">${a.weeks.slice().reverse().map((w) => `
       <li><span class="adh-week">${esc(fmtDate(w.week))}</span>
         <span class="adh-dots">${Array.from({ length: w.target + w.extra }, (_, i) => `<i class="${i >= w.target ? 'x' : i < w.done ? 'on' : ''}"></i>`).join('')}</span>
-        <span class="num">${w.done} de ${w.target}</span>${w.extra ? ` <span class="tag">+${w.extra} extra</span>` : ''}${w.missed.length ? `<span class="muted small">${w.missed.length} falhado${w.missed.length > 1 ? 's' : ''}</span>` : ''}</li>`).join('')}</ul>
-    <p class="muted small">${past.length ? `Semanas completas: ${past.filter((w) => w.done >= w.target).length} de ${past.length}. ` : ''}${missed ? `Treinos falhados nestas semanas: ${missed}.` : 'Sem treinos falhados.'}${reasons.length ? ` Motivos: ${reasons.map(([r, n]) => `${E.reasonLabel(r).toLowerCase()} (${n})`).join(', ')}.` : ''}</p>`;
+        <span class="num">${w.done} de ${w.target}</span>${w.extra ? ` <span class="tag">+${w.extra} extra</span>` : ''}${w.missed.length ? `<span class="muted small">${w.missed.length} ${addDays(w.week, 6) >= todayISO() ? 'por repor' : plural(w.missed.length, 'falhado', 'falhados')}</span>` : ''}</li>`).join('')}</ul>
+    <p class="muted small">${past.length ? `Semanas completas: ${past.filter((w) => w.done >= w.target).length} de ${past.length}. ` : ''}${a.missed ? `Treinos falhados nestas semanas: ${a.missed}.` : 'Sem treinos falhados.'}${reasons.length ? ` Motivos: ${reasons.map(([r, n]) => `${E.reasonLabel(r).toLowerCase()} (${n})`).join(', ')}.` : ''}</p>`;
 }
 
 function milestonesBlock() {
