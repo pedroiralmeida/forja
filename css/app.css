@@ -21,6 +21,7 @@
   --red: #E5484D;
   --blue: #5B8DEF;
   --green: #3DB46D;
+  --amber: #C98A00;
   --on-green: #0E2416;
   --link: #8DB3FF;
   --steel: #8E98A3;
@@ -47,6 +48,7 @@
   --red: #CC2F3B;
   --blue: #2F6BD8;
   --green: #23874D;
+  --amber: #B57F00;
   --on-green: #FFFFFF;
   --link: #2459C2;
   --steel: #9AA3AD;
@@ -70,6 +72,7 @@
     --red: #CC2F3B;
     --blue: #2F6BD8;
     --green: #23874D;
+    --amber: #B57F00;
     --on-green: #FFFFFF;
     --link: #2459C2;
     --steel: #9AA3AD;
@@ -529,6 +532,9 @@ body.has-rest #toast-root { bottom: calc(var(--nav-h) + 80px + env(safe-area-ins
 .table tr[data-href]:hover td { background: var(--surface-2); }
 
 /* ---------- Progresso ---------- */
+.prog-tabs { display: flex; margin-bottom: 14px; }
+.prog-tabs .seg-btn { flex: 1; min-height: 44px; padding: 8px 10px; white-space: nowrap; }
+@media (min-width: 900px) { .prog-tabs { display: inline-flex; } .prog-tabs .seg-btn { padding: 8px 26px; } }
 .stage-line { margin-bottom: 10px; }
 .milestones li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .milestones li:last-child { border-bottom: 0; }
@@ -537,6 +543,14 @@ body.has-rest #toast-root { bottom: calc(var(--nav-h) + 80px + env(safe-area-ins
 .milestones li.ok .ms-check { background: var(--green); border-color: var(--green); color: var(--on-green); }
 .ms-label { flex: 1; }
 .milestones li.goal-ms .ms-label { font-weight: 700; }
+.ms-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; margin: -8px 0; padding: 4px 8px; border: 0; border-radius: 10px; background: transparent; text-align: left; cursor: pointer; }
+.ms-open:hover, .ms-open[aria-pressed='true'] { background: var(--surface-2); }
+.ms-open svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.ms-open[aria-pressed='true'] svg { stroke: var(--green); }
+.milestones li > .ms-label { padding: 0 8px; }
+.ms-part { display: flex; align-items: center; gap: 10px; font: 500 14px/1.3 var(--f-body); color: var(--ink-2); }
+.ms-part .meter.thin { width: 96px; margin: 0; background: color-mix(in srgb, var(--green) 22%, var(--surface)); }
+.ms-part .meter span { background: var(--green); }
 .milestones li.bonus .ms-label { color: var(--ink-2); }
 .milestones li.ok .ms-label { color: var(--ink-2); }
 .ms-date { font-size: 14px; }
@@ -578,6 +592,91 @@ body.has-rest #toast-root { bottom: calc(var(--nav-h) + 80px + env(safe-area-ins
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .lg-line { width: 16px; height: 2px; border-radius: 2px; display: inline-block; }
 .lg-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+/* ---------- Gráfico interativo (Progresso e exercícios) ---------- */
+.lc-head { display: flex; align-items: flex-start; gap: 8px; }
+.lc-read { flex: 1; min-width: 0; min-height: 128px; }
+.lc-label { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink-2); }
+.lc-values { display: flex; flex-wrap: wrap; gap: 0 28px; margin: 2px 0 4px; }
+.lc-value { margin: 0; font-size: 34px; line-height: 1.15; font-weight: 600; }
+.lc-value.big { font-size: 50px; line-height: 1.08; }
+.lc-value .num { font-variant-numeric: normal; white-space: nowrap; }
+.lc-value small { font-size: 0.5em; color: var(--ink-2); }
+.lc-key { display: flex; align-items: center; gap: 6px; font: 500 14px/1.3 var(--f-body); color: var(--ink-2); }
+.lc-key i { width: 14px; height: 3px; border-radius: 2px; }
+.lc-note { margin: 0; font-size: 15px; line-height: 1.4; color: var(--ink-2); }
+.lc-note .link { margin-left: 6px; white-space: nowrap; padding: 4px 0; }
+.lc-views { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 8px -18px 4px; padding: 2px 18px; scroll-padding: 18px; }
+.lc-views::-webkit-scrollbar { display: none; }
+.lc-views .chip { flex: none; min-height: 40px; color: var(--ink-2); }
+.lc-views .chip.on { background: var(--ink); color: var(--bg); }
+.lc-plot {
+  position: relative; height: clamp(250px, 38vh, 440px); margin: 0 -6px; border-radius: 10px;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.lc-plot.grab { cursor: grabbing; }
+.lc-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lc-line { stroke: var(--grid); }
+.lc-axis, .lc-name, .lc-flag-text { font: 500 var(--lc-fs, 12px) var(--f-body); fill: var(--muted); font-variant-numeric: tabular-nums; }
+.lc-name { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.lc-name.strong { fill: var(--ink-2); font-weight: 600; }
+.lc-goal { stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 6 4; opacity: 0.8; }
+.lc-span { fill: var(--surface-2); }
+.lc-path { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.lc-future { stroke-width: 2.5; stroke-dasharray: 2 6; stroke-linecap: round; opacity: 0.75; }
+.lc-fill { stop-color: var(--lc-c); stop-opacity: 0.2; }
+.lc-fill.end { stop-opacity: 0; }
+.lc-dot { fill: var(--c); stroke: var(--surface); stroke-width: 2; }
+.lc-dot.soft { fill: color-mix(in srgb, var(--c) 55%, var(--surface)); }
+.lc-dot.ring { fill: var(--surface); stroke: var(--c); }
+.lc-dot.tiny { stroke: none; }
+.lc-dot.light { fill: var(--surface); stroke: var(--muted); }
+.lc-dot.hot { stroke-width: 2.5; }
+.lc-cross { stroke: var(--ink-2); }
+.lc-flag { fill: var(--ink); }
+.lc-flag-text { fill: var(--bg); font-weight: 600; }
+.lc-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 14px; color: var(--ink-2); }
+.lc-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.lc-legend i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.lc-legend .lg-line { width: 18px; height: 3px; border-radius: 2px; }
+.lc-legend .lg-ring { background: transparent; border: 2px solid var(--c); }
+.lc-legend .lg-span { width: 14px; height: 12px; border-radius: 3px; background: var(--surface-2); }
+.lc-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 10px 0 -8px -10px; }
+.lc-foot:empty { display: none; }
+.lc-hint { margin: 14px 0 0; font-size: 14px; color: var(--muted); }
+.is-full .lc-hint { display: none; }
+.lc-ranges { display: flex; gap: 2px; }
+.lc-foot button { min-height: 44px; padding: 6px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-2); font-weight: 600; font-size: 15px; cursor: pointer; }
+.lc-foot button:hover { background: var(--surface-2); }
+.lc-foot button[aria-pressed='true'] { background: var(--surface-2); color: var(--ink); }
+.lc-foot .lc-ahead { display: inline-flex; align-items: center; gap: 8px; margin-left: 8px; color: var(--muted); }
+.lc-foot .lc-ahead[aria-pressed='true'] { background: transparent; color: var(--ink); }
+.lc-ahead i { width: 20px; height: 3px; border-radius: 2px; background: repeating-linear-gradient(90deg, currentColor 0 3px, transparent 3px 8px); }
+.lc-ahead[aria-pressed='true'] i { color: var(--c); }
+
+/* Em ecrã inteiro: por cima a leitura, por baixo os botões, e o resto é do gráfico */
+.has-full { overflow: hidden; }
+.lc.is-full {
+  position: fixed; inset: 0; z-index: 90; width: 100%; height: 100%; margin: 0; border-radius: 0; background: var(--surface);
+  display: grid; grid-template: auto minmax(0, 1fr) auto auto auto / minmax(0, 1fr);
+  padding: calc(14px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));
+}
+.lc.is-full .lc-plot { grid-row: 2; height: auto; touch-action: none; }
+.lc.is-full .lc-views { margin-top: 10px; }
+@media (min-width: 700px) {
+  .lc.is-full { grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr) auto; column-gap: 16px; }
+  .lc.is-full > * { grid-column: 1 / -1; }
+  .lc.is-full .lc-views { grid-area: 4 / 1; margin: 8px 0 0; padding: 2px 0; }
+  .lc.is-full .lc-foot { grid-area: 4 / 2; margin: 8px 0 0; }
+}
+/* Telemóvel deitado: há pouca altura, por isso a leitura fica numa linha e a legenda sai */
+@media (min-width: 560px) and (max-height: 520px) {
+  .lc.is-full .lc-read { min-height: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; }
+  .lc.is-full .lc-values { margin: 0; gap: 0 18px; }
+  .lc.is-full .lc-value, .lc.is-full .lc-value.big { font-size: 28px; }
+  .lc.is-full .lc-key { display: inline-flex; margin-right: 6px; }
+  .lc.is-full .lc-legend { display: none; }
+}
 
 /* ---------- Corpo ---------- */
 .stats-row { display: flex; flex-wrap: wrap; gap: 28px; margin: 4px 0 10px; }

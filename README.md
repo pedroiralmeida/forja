@@ -58,7 +58,7 @@ e abre `http://localhost:8000`.
 - `js/data.js`: exercícios, programa (dias do Supera e do Estádio), fases e marcos do muscle-up, texto do guia, versão.
 - `js/engine.js`: 1RM estimado (tabela de RPE), progressão automática, deload, objetivos, previsão, peso corporal.
 - `js/store.js`: os dados em memória, junção entre dispositivos e sincronização com o GitHub. `js/db.js`: a base de dados do browser (IndexedDB).
-- `js/view-*.js`: ecrãs. `js/protein.js` e `js/meals.js`: alimentos e refeições. `js/story.js`: imagem do dia. `js/charts.js` e `js/plates.js`: gráficos e barra com discos.
+- `js/view-*.js`: ecrãs. `js/protein.js` e `js/meals.js`: alimentos e refeições. `js/story.js`: imagem do dia. `js/chart-live.js`: o gráfico interativo do Progresso e dos exercícios. `js/charts.js` e `js/plates.js`: gráficos simples (Corpo) e barra com discos.
 - `js/ui.js`: componentes partilhados e temporizador. `js/main.js`: arranque, navegação e atualizações.
 - `sw.js`: cache para funcionar sem internet.
 
@@ -86,6 +86,7 @@ Como o repositório é público, este ficheiro também é. Não tem moradas, nú
 - **Juntar exercícios a meio do treino** (o + no topo): as sugestões vêm de `exerciseIdeas()`, em `js/engine.js`, conforme o sítio, o que o treino já tem, o que costumas fazer, as dores marcadas há pouco e o que está em pausa. O sítio, as palavras para procurar, as zonas que carrega e o motivo de cada exercício estão no catálogo `EX`, em `js/data.js`. Um exercício juntado fica com `added: true` e com um `slotId` que começa por `X_`; a receita é a do plano, se lá estiver.
 - **Tentativa combinada no bench press** (`BENCH_NEXT_TOP`, em `js/data.js`): uma série pesada marcada para um Supera A entre duas datas. A seguir ao último aquecimento a app pergunta pelo pulso; se a resposta passar do limite (`wrist`), a série sai desse treino e passa para o Supera seguinte. A entrada do treino guarda `attempt` (o que estava marcado) e `wrist` (`ok` ou `stop`).
 - **Recuperação ativa** (`RECOVERY`, em `js/data.js`): aparece no Hoje nos dias livres e guarda-se em `habits[dia].recovery` (`casa` ou `gym`). Não conta como treino nem mexe na ordem dos treinos.
+- **Gráficos do Progresso**: cada vista (1RM estimado, peso na barra, caminho para o muscle-up, cada exercício) é uma função em `js/view-progress.js` que diz ao `liveChart()` o que desenhar e o que escrever para cada treino. As contas vêm de `benchCurve()`, `benchLoads()`, `repsCurve()` e `muPath()`, em `js/engine.js`. Os treinos de deload nunca entram nas linhas: aparecem só assinalados.
 - Um treino só conta como falhado se não foi reposto na mesma semana (`weekStatus().missed`); o motivo fica registado. A rotação (A e B, Estádio 1 e 2) nunca salta.
 - No código, tudo isto está em `weekAhead()` e `nextWorkout()`, em `js/engine.js`.
 - A app guarda o máximo de histórico: contexto de cada treino (o que foi sugerido, reposição ou extra, peso corporal, 1RM estimado), o que foi receitado, as séries por fazer, o esforço, a energia, as dores, as condições no parque, todas as pesagens do dia, as versões do plano e as versões anteriores de treinos editados ou apagados. Tudo vai no backup JSON e na sincronização.

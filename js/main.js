@@ -168,6 +168,7 @@ function render() {
     lastIndex = index;
   }
   lastPath = path;
+  late = false;
   drawnDay = todayISO();
   const root = document.createElement('div');
   root.className = 'view-inner';
@@ -225,6 +226,15 @@ function isTyping() {
 }
 const modalOpen = () => !!document.querySelector('.modal-wrap:not(.out)');
 
+// Com um gráfico em ecrã inteiro, redesenhar o ecrã fechava-o: espera que ele feche
+const chartOpen = () => !!document.querySelector('.is-full');
+let late = false;
+function refresh() {
+  if (isTyping()) return;
+  if (chartOpen()) late = true; else render();
+}
+window.addEventListener('forja-full-off', () => { if (late) render(); });
+
 const onToday = () => (location.hash || '#/hoje').startsWith('#/hoje');
 
 let lastSyncErr = local.sync.status === 'error';
@@ -232,10 +242,10 @@ onChange((kind) => {
   if (kind === 'ready') { // a base de dados respondeu, depois de a app ter aberto sem ela
     trouble = '';
     applyTheme();
-    if (!isTyping()) render();
+    refresh();
   } else if (kind === 'remote') {
     applyTheme();
-    if (!isTyping()) render();
+    refresh();
   } else if (kind === 'local') {
     // Outro separador começou, mudou ou acabou o treino em curso ou o descanso
     buildRest();
@@ -272,7 +282,7 @@ function checkDay() {
   clearTimeout(dayTimer);
   const path = location.hash;
   const old = drawnDay && drawnDay !== todayISO() && !path.startsWith('#/treino') && !path.endsWith('/editar');
-  const busy = isTyping() || modalOpen();
+  const busy = isTyping() || modalOpen() || chartOpen();
   if (old && !busy) {
     resetChosenDay(); // o dia escolhido na semana era do ecrã de ontem
     render();

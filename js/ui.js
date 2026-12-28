@@ -60,6 +60,7 @@ export const icons = {
   chevron: P('M9 6l6 6-6 6'),
   sync: P('M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5'),
   image: P('M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 16l5-5 4 4 2-2 5 5M15 9h.01'),
+  expand: P('M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5'),
   timer: P('M12 8v5l3 2M9 2h6M12 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16z'),
 };
 

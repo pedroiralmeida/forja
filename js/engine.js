@@ -236,6 +236,110 @@ function buildBenchHistory() {
   return pts.sort((a, b) => byText(a.date, b.date));
 }
 
+// ---------- Curvas dos gráficos do Progresso ----------
+// Os treinos de deload são leves de propósito e não dizem nada sobre a força: nunca entram nas linhas, senão pareciam uma queda.
+// Ficam à parte, para o gráfico os assinalar.
+
+// Bench press: em cada treino, o 1RM estimado desse dia (e1rm) e o 1RM da app nessa altura (now: o melhor dos últimos 5 treinos).
+// A linha do gráfico é o now, porque um dia mais fraco não é perder força
+export function benchCurve() {
+  return cached('benchCurve', () => {
+    const pts = benchHistory().filter((p) => !p.deload);
+    return pts.map((p, i) => ({ ...p, now: Math.max(...pts.slice(Math.max(0, i - 4), i + 1).map((x) => x.e1rm)) }));
+  });
+}
+
+// A série mais pesada de cada treino, à parte para o dia pesado (Supera A) e para o dia de volume (Supera B)
+export function benchLoads() {
+  return cached('benchLoads', () => {
+    const out = { heavy: [], volume: [] };
+    for (const { session, entry, sets } of [...entriesOf('bench')].reverse()) {
+      if (session.deload || entry.otherMachine || !sets.length) continue;
+      const set = sets.reduce((a, x) => ((x.w || 0) > (a.w || 0) || (x.w === a.w && x.reps > a.reps) ? x : a));
+      const kind = (entry.slotId || '').startsWith('A_') || sets.some((x) => x.kind === 'top') ? 'heavy' : 'volume';
+      out[kind].push({ date: session.date, sessionId: session.id, set });
+    }
+    return out;
+  });
+}
+
+// Reps (ou segundos) de um exercício em cada treino: a melhor série sem elástico (plain) e a melhor com elástico (band).
+// Nas tentativas falhadas de muscle-up as 0 reps também contam: mostram que tentaste
+export function repsCurve(exId) {
+  return cached(`reps ${exId}`, () => {
+    const tries = ['muscle_up', 'mu_band'].includes(exId);
+    const own = exInfo(exId).kind === 'band'; // exercícios que são sempre com elástico
+    const top = (l) => (l.length ? l.reduce((a, x) => (x.reps > a.reps ? x : a)) : null);
+    const out = new Map();
+    for (const { session, entry } of [...entriesOf(exId)].reverse()) {
+      if (entry.otherMachine) continue;
+      const sets = (entry.sets || []).filter((x) => x.done && x.kind !== 'warm' && (x.reps > 0 || (tries && x.reps === 0)));
+      if (!sets.length) continue;
+      const p = out.get(session) || { date: session.date, sessionId: session.id, deload: !!session.deload, plain: null, band: null };
+      p.plain = top([p.plain, ...sets.filter((x) => own || !x.band)].filter(Boolean));
+      p.band = top([p.band, ...sets.filter((x) => !own && x.band)].filter(Boolean));
+      out.set(session, p);
+    }
+    return [...out.values()];
+  });
+}
+
+// Caminho para o primeiro muscle-up, de 0 a 1: a média dos marcos, contando em cada um as reps que já fizeste (3 de 5 reps são
+// 60% desse marco). Como conta o teu melhor, nunca desce. steps: os treinos com exercícios dos marcos e o que cada um acrescentou
+export function muPath() {
+  return cachedAll('muPath', () => {
+    const core = MILESTONES.filter((m) => !m.bonus);
+    const best = Object.fromEntries(core.map((m) => [m.id, 0]));
+    const steps = [];
+    const add = (step, found) => {
+      const gains = [];
+      for (const [m, reps] of found) {
+        if (reps <= best[m.id] || best[m.id] >= m.reps) continue;
+        gains.push({ id: m.id, label: m.label, goal: m.reps, from: best[m.id], to: Math.min(reps, m.reps) });
+        best[m.id] = Math.min(reps, m.reps);
+      }
+      const share = best.mu1 >= 1 ? 1 : core.reduce((a, m) => a + best[m.id] / m.reps, 0) / core.length;
+      steps.push({ ...step, gains, share });
+    };
+    const events = [...sessions()].reverse().map((s) => ({ date: s.date, s }));
+    for (const m of core) {
+      const hand = get('milestones', m.id);
+      if (hand && hand.achieved && hand.date) events.push({ date: hand.date, hand: m });
+    }
+    events.sort((a, b) => byText(a.date, b.date));
+    const b = S().baseline;
+    const first = events.length ? events[0].date : todayISO();
+    add({ date: b.date && b.date < first ? b.date : first, start: true }, core.filter((m) => m.baseline).map((m) => [m, b.pullups || 0]));
+    for (const { date, s, hand } of events) {
+      if (hand) { add({ date, hand: true }, [[hand, hand.reps]]); continue; }
+      const found = [];
+      let seen = false;
+      for (const e of s.exercises) {
+        for (const m of core) {
+          if (!m.ex.includes(e.ex)) continue;
+          seen = true;
+          const ok = countsFor(m, e.ex);
+          found.push([m, Math.max(0, ...workSets(e).filter(ok).map((x) => x.reps))]);
+        }
+      }
+      if (seen) add({ date, sessionId: s.id, deload: !!s.deload }, found);
+    }
+    return { steps, best, share: steps[steps.length - 1].share };
+  });
+}
+
+// Dias de deload, para assinalar nos gráficos: do primeiro treino leve de uma semana até domingo
+export function deloadSpans() {
+  return cached('deloadSpans', () => {
+    const out = [];
+    for (const s of [...sessions()].reverse()) {
+      const last = out[out.length - 1];
+      if (s.deload && (!last || s.date > last.to)) out.push({ from: s.date, to: addDays(weekStart(s.date), 6) });
+    }
+    return out;
+  });
+}
+
 // 1RM atual: o melhor das últimas 5 sessões de supino (séries sem RPE contam como falha,
 // por isso subestimam; daí usar o máximo e não a média). Pausa longa → desconto de 5%.
 export function currentBenchE1RM() {
@@ -243,10 +347,9 @@ export function currentBenchE1RM() {
 }
 
 function calcBenchE1RM() {
-  const pts = benchHistory().filter((p) => !p.deload);
+  const pts = benchCurve();
   if (!pts.length) return 84;
-  const recent = pts.slice(-5);
-  let v = Math.max(...recent.map((p) => p.e1rm));
+  let v = pts[pts.length - 1].now;
   const lastDate = pts[pts.length - 1].date;
   const gap = daysBetween(lastDate, todayISO());
   if (gap > 21) v *= 0.95;
@@ -941,6 +1044,14 @@ export function bandList() {
   return (Array.isArray(b) && b.length ? b : []).slice().sort((x, y) => (x.kg || 0) - (y.kg || 0));
 }
 
+// Que séries de um exercício contam para um marco
+const countsFor = (m, ex) => (set) => {
+  // Séries com banda não contam para os marcos (excepto nos exercícios que são com banda)
+  if (set.band && EX[ex] && EX[ex].kind !== 'band') return false;
+  // Marcos que exigem controlo (ex.: negatives): séries à falha não contam
+  return !(m.maxRpe && (set.rpe || 0) > m.maxRpe);
+};
+
 export function milestoneMap() {
   return cached('milestones', calcMilestones);
 }
@@ -953,12 +1064,9 @@ function calcMilestones() {
       achieved = true; date = S().baseline.date; how = 'ponto de partida';
     }
     if (!achieved) {
-      const counts = (ex) => (set) => {
-        // Séries com banda não contam para os marcos (excepto nos exercícios que são com banda)
-        if (set.band && EX[ex] && EX[ex].kind !== 'band') return false;
-        // Marcos que exigem controlo (ex.: negatives): séries à falha não contam
-        if (m.maxRpe && (set.rpe || 0) > m.maxRpe) return false;
-        return set.reps >= m.reps;
+      const counts = (ex) => {
+        const ok = countsFor(m, ex);
+        return (set) => ok(set) && set.reps >= m.reps;
       };
       // A primeira vez que aconteceu, em qualquer dos exercícios do marco
       for (const ex of m.ex) {
@@ -1935,9 +2043,8 @@ export function forecast(target) {
   if (pts.length < 3) return { status: 'few', needed: 3 - pts.length };
   const reg = linreg(pts);
   if (!reg || reg.slope * 7 < 0.15) return { status: 'flat', weekly: reg ? reg.slope * 7 : 0 };
-  const xNow = daysBetween(cutoff, todayISO());
-  const yNow = Math.max(E, reg.intercept + reg.slope * xNow);
-  const days = (target - yNow) / reg.slope;
+  // Conta a partir do 1RM atual. A reta pode já ir mais acima, e daí saía uma data que já passou
+  const days = (target - E) / reg.slope;
   if (days > 730) return { status: 'far', weekly: reg.slope * 7 };
   return { status: 'ok', weekly: reg.slope * 7, date: Date.now() + days * DAY_MS };
 }
