@@ -89,20 +89,19 @@ function milestonesBlock() {
     <p class="muted small">Os marcos ficam cumpridos sozinhos quando registas as reps num treino. Carrega num para veres o exercício no gráfico.</p>`;
 }
 
+// As melhores séries que já fizeste e, ao lado, o que deves conseguir hoje com as mesmas reps.
+// Cada linha é uma série a sério: a mesma nunca aparece em duas linhas
 function benchRecords() {
-  const sets = E.allSets('bench');
-  const b = E.S().baseline;
-  sets.push({ w: b.bench.w, reps: b.bench.reps, date: b.date });
-  const cur = E.currentBenchE1RM();
-  let rows = '';
-  for (let r = 1; r <= 10; r++) {
-    const ok = sets.filter((s) => s.reps >= r);
-    const best = ok.length ? ok.reduce((a, s) => (s.w > a.w || (s.w === a.w && s.date < a.date) ? s : a)) : null;
-    const est = E.roundW('bench', cur * E.pct(r, 10));
-    rows += `<tr><td class="num">${r}</td><td class="num">${best ? `${fmtNum(best.w)} kg` : '—'}</td><td class="muted">${best && best.date ? esc(fmtDate(best.date)) : ''}</td><td class="num muted">${fmtNum(est)} kg</td></tr>`;
-  }
-  return `<table class="table"><thead><tr><th>Reps</th><th>Melhor</th><th>Quando</th><th>Possível hoje</th></tr></thead><tbody>${rows}</tbody></table>
-    <p class="muted small">"Possível hoje" é o peso que, pelo teu 1RM estimado, conseguirias fazer nessas reps a esforço máximo.</p>`;
+  const now = E.currentBenchE1RM();
+  const rows = E.benchRecords().map((r) => {
+    const can = E.roundW('bench', now * E.pct(r.reps, 10));
+    const more = can - r.w;
+    const set = (w) => `<span class="num">${fmtNum(w)} kg × ${fmtNum(r.reps)}</span>`;
+    return `<tr><td>${r.sessionId ? `<a href="#/sessao/${r.sessionId}">${set(r.w)}<small class="link">${esc(shortDate(r.date))}</small></a>` : `${set(r.w)}<small>${r.date ? `${esc(shortDate(r.date))}, ` : ''}ponto de partida</small>`}</td>
+      <td>${set(can)}<small>${more ? `${signed(more)} kg` : 'o mesmo peso'}</small></td></tr>`;
+  });
+  return `<table class="table rec"><thead><tr><th>Já fizeste</th><th>Hoje deves conseguir</th></tr></thead><tbody>${rows.join('')}</tbody></table>
+    <p class="muted small">Estimativa a partir do teu 1RM, para uma série a dar tudo e ainda fresco.</p>`;
 }
 
 // Objetivo: ombros largos (perímetro, relação com a cintura e trabalho de ombro lateral)

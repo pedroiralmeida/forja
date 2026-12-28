@@ -1990,6 +1990,24 @@ export function allSets(exId) {
   return out;
 }
 
+// As melhores séries de bench press, da mais pesada para a mais leve: só as que nenhuma outra bate (com o mesmo peso ou mais
+// e as mesmas reps ou mais). Uma marca repetida conta pela primeira vez
+export function benchRecords() {
+  return cached('benchRecords', () => {
+    const b = S().baseline;
+    const all = [{ w: b.bench.w, reps: b.bench.reps, date: b.date || '' }];
+    for (const { session, entry, sets } of entriesOf('bench')) {
+      if (!entry.otherMachine) for (const s of sets) all.push({ w: s.w, reps: s.reps, date: session.date, sessionId: session.id });
+    }
+    const out = [];
+    let reps = 0;
+    for (const s of all.filter((x) => x.w > 0).sort((x, y) => y.w - x.w || y.reps - x.reps || byText(x.date, y.date))) {
+      if (s.reps > reps) { out.push(s); reps = s.reps; }
+    }
+    return out;
+  });
+}
+
 export function goals() {
   return cached('goals', calcGoals);
 }
