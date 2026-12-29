@@ -737,6 +737,11 @@ export function renderOnboarding(root) {
     <div class="onboard-mark">${barbellSVG(platesFor(80, 20, [25, 20, 15, 10, 5, 2.5, 1.25]))}</div>
     <h1 class="onboard-title">Forja</h1>
     <p class="onboard-lead">O teu plano para o muscle-up e para os 100 kg no bench press. Confirma o ponto de partida; os pesos de cada treino são calculados a partir daqui.</p>
+    <section class="panel">
+      <h2 class="panel-title">Já usas a Forja noutro dispositivo?</h2>
+      <p class="muted">Não preenchas nada: liga a sincronização e os teus dados aparecem aqui.</p>
+      <a class="btn primary block" href="#/mais/sync">Ligar aos meus dados</a>
+    </section>
     <form class="form" data-form="onboard">
       <fieldset>
         <legend>Bench press: a tua melhor série recente</legend>
@@ -754,8 +759,7 @@ export function renderOnboarding(root) {
       </div>
       <div class="field"><span>O ginásio tem discos de 1,25 kg?</span>${segmented('small', [{ value: 'yes', label: 'Sim' }, { value: 'no', label: 'Não, o mais pequeno é 2,5 kg' }], S.plates.includes(1.25) ? 'yes' : 'no')}</div>
       <p class="muted small">Plano semanal por defeito: 4 treinos (Supera à segunda e quarta, Estádio à terça e quinta). Se faltares a algum, é esse que a app pede a seguir; o que não couber até quinta repões na sexta (só no Supera, à hora de almoço), no sábado ou no domingo. Sem faltas, esses dias são opcionais. Mudas em Mais → Definições.</p>
-      <button class="btn primary block big">Começar</button>
-      <p class="muted center small">Já usas a Forja noutro dispositivo? <a href="#/mais/sync">Liga a sincronização</a> em vez de recomeçar.</p>
+      <button class="btn secondary block big">Começar do zero</button>
     </form>
   </div>`;
 

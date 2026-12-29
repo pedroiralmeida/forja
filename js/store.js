@@ -154,7 +154,7 @@ export function persistLocal() {
 let mode = 'db'; // db: IndexedDB; wait: à espera dela; copy: não há, grava tudo no localStorage como até à 1.49
 const LATE = 2500; // se a base de dados demorar mais do que isto (ms), abre com a cópia de segurança, se ela estiver em dia
 const STUCK = 20000; // e ao fim disto abre com a que houver
-export let hadData = false; // este dispositivo já teve dados (mesmo que agora não se consigam ler)
+export let lostData = false; // este dispositivo já teve dados, mas agora não se conseguem ler
 
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -172,7 +172,7 @@ export async function load(waiting = () => {}) {
     console.error(e);
   }
   local.sync.status = local.sync.token ? (local.sync.lastError ? 'error' : 'ok') : 'off';
-  hadData = !!(raw || last);
+  const hadData = !!(raw || last);
   // Sem carimbo, o que lá está foi gravado por uma versão antiga da app e está completo
   const current = !!raw && (!last || raw.startsWith(COPY + last) || raw.startsWith(ONLY + last));
 
@@ -190,6 +190,7 @@ export async function load(waiting = () => {}) {
     for (const [c, k, r] of disk.log) absorb(c === 'settings' ? { settings: r } : { [c]: { [k]: r } }, { save: false });
     logged = disk.log.length;
   }
+  let opened = !!disk && !disk.empty;
   // O que está no localStorage só interessa se a base de dados não abriu, se está vazia (primeira vez depois da 1.49) ou se
   // pode ter alguma coisa que ela não tem: foi gravado por um separador antigo ou quando ela falhou
   if (raw && !(disk && !disk.empty && raw.startsWith(COPY))) {
@@ -197,6 +198,7 @@ export async function load(waiting = () => {}) {
       const old = JSON.parse(raw);
       if (disk && !disk.empty) absorb(old);
       else state = normalize(old);
+      opened = true;
       if (disk) needCompact = true;
     } catch (e) {
       console.error('Falha a ler dados', e);
@@ -209,6 +211,7 @@ export async function load(waiting = () => {}) {
   bump();
   seen = last || '';
   partial = !disk && hadData && !current;
+  lostData = hadData && !opened;
   if (current && raw.startsWith(COPY)) copied = rev;
   // Pede ao browser para não apagar os dados quando falta espaço (só se ainda não deixou; o Firefox pergunta-te a ti)
   navigator.storage?.persisted?.().then((ok) => ok || navigator.storage.persist()).catch(() => {});
@@ -518,7 +521,7 @@ export async function resetAll() {
   persistLocal();
   localStorage.removeItem(KEY);
   localStorage.removeItem(STAMP_KEY);
-  hadData = false;
+  lostData = false;
   if (mode !== 'copy') await clearAll().catch((e) => console.error(e));
   if ('caches' in window) caches.delete(FILES_CACHE).catch(() => {});
   channel?.postMessage('reset');
@@ -530,6 +533,7 @@ export async function resetAll() {
 // por isso o que alterares ou apagares na app não volta atrás.
 let inboxAt = 0;
 export async function loadInbox({ force = false } = {}) {
+  if (!state.settings.onboarded) return false; // dispositivo ainda por configurar: os dados vêm do GitHub ou do ecrã inicial
   if (!force && Date.now() - inboxAt < 10 * 60 * 1000) return false;
   inboxAt = Date.now();
   try {

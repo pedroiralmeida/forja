@@ -322,9 +322,9 @@ export function renderSync(root) {
       <section class="panel">
         <h2 class="panel-title">Ligar a um repositório privado (recomendado)</h2>
         <ol class="steps">
-          <li>Cria um repositório <strong>privado</strong> chamado <code>forja-dados</code>, vazio: <a href="https://github.com/new?name=forja-dados&visibility=private&description=Dados%20da%20app%20Forja" target="_blank" rel="noopener">abrir no GitHub</a>.</li>
-          <li>Cria um token só para esse repositório: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">novo token "fine-grained"</a>. Em "Repository access" escolhe "Only select repositories" e <code>forja-dados</code>. Em "Permissions → Repository permissions", põe <strong>Contents</strong> em "Read and write". Em "Expiration" escolhe a data mais longa possível.</li>
-          <li>Copia o token (começa por <code>github_pat_</code>), cola-o aqui e confirma o nome do repositório. No outro dispositivo, faz o mesmo com o mesmo token.</li>
+          <li><strong>Só da primeira vez:</strong> cria um repositório <strong>privado</strong> chamado <code>forja-dados</code>, vazio: <a href="https://github.com/new?name=forja-dados&visibility=private&description=Dados%20da%20app%20Forja" target="_blank" rel="noopener">abrir no GitHub</a>. Se já usas a Forja noutro dispositivo, salta este passo.</li>
+          <li>Cria um token (uma chave de acesso) só para esse repositório: <a href="https://github.com/settings/personal-access-tokens/new?name=forja&description=App%20Forja&expires_in=366&contents=write" target="_blank" rel="noopener">novo token</a>. O nome, a validade e a permissão (<strong>Contents</strong>: "Read and write") já vêm preenchidos. Em "Repository access" escolhe "Only select repositories" e <code>forja-dados</code>, e carrega em "Generate token".</li>
+          <li>Copia o token (começa por <code>github_pat_</code>; o GitHub só o mostra uma vez), cola-o aqui e carrega em "Ligar". Cada dispositivo pode ter o seu: não apagues os dos outros.</li>
         </ol>
         <form class="sync-form" data-form="repo">
           <label class="field"><span>Repositório</span><input name="repo" class="input" value="${esc(defRepo)}" autocomplete="off" aria-label="Repositório (dono/nome)"></label>

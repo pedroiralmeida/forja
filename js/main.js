@@ -1,6 +1,6 @@
 // Arranque: navegação, tema, service worker e sincronização
 import {
-  load, local, state, settings, onChange, syncNow, syncConfigured, flushSync, loadInbox, snapshotSettings, noteVersion, put, persistLocal, tidy, onLeave, hadData,
+  load, local, state, settings, onChange, syncNow, syncConfigured, flushSync, loadInbox, snapshotSettings, noteVersion, put, persistLocal, tidy, onLeave, lostData,
 } from './store.js';
 import * as E from './engine.js';
 import { APP_VERSION } from './data.js';
@@ -116,7 +116,7 @@ view.addEventListener('click', (e) => {
 // Os dados deste dispositivo não se conseguiram ler, ou só há uma cópia a que falta o que registaste por último. Não se abre
 // a app assim: um toque gravava o dia incompleto por cima do completo, e o ecrã inicial fazia o mesmo às definições. Vai-se
 // primeiro ao GitHub; se também não der, dizes tu o que queres fazer.
-let trouble = oldCopy ? 'copia' : !settings().onboarded && (hadData || syncConfigured()) ? 'nada' : '';
+let trouble = oldCopy ? 'copia' : !settings().onboarded && (lostData || syncConfigured()) ? 'nada' : '';
 let recovering = false;
 async function recover() {
   if (recovering) return;
@@ -133,7 +133,7 @@ async function recover() {
   const why = !syncConfigured() ? '' : ` Também não consegui ir buscá-los ao GitHub${r.reason ? ` (${esc(r.reason)})` : ''}.`;
   opening(copy ? 'Os dados mais recentes não abriram' : 'Não consegui abrir os teus dados',
     `${copy ? 'Só consegui ler uma cópia, e falta-lhe o que registaste por último.' : 'A base de dados do browser não respondeu.'}${why} Tenta outra vez; costuma chegar.`,
-    `${RELOAD}${syncConfigured() ? '<p><a class="link" href="#/mais/sync">Ver a sincronização</a></p>' : ''}<p><button class="link" data-go>${copy ? 'Abrir a cópia assim mesmo' : 'Começar do zero'}</button></p>`);
+    `${RELOAD}${`<p><a class="link" href="#/mais/sync">${syncConfigured() ? 'Ver a sincronização' : 'Ir buscar os dados ao GitHub'}</a></p>`}<p><button class="link" data-go>${copy ? 'Abrir a cópia assim mesmo' : 'Começar do zero'}</button></p>`);
   view.querySelector('[data-go]').onclick = () => { trouble = ''; render(); };
 }
 
