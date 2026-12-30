@@ -82,12 +82,15 @@ export const EX = {
     name: 'Explosive pull-ups', kind: 'bodyweight', tier: 'skill', group: 'costas', at: 'e', pt: 'elevações explosivas', hard: ['cotovelo'], add: { mode: 'reps', sets: 3, min: 3, max: 3 },
     note: 'o mais alto possível, peito à barra, com meia pegada falsa',
     cues: [
-      'Meia pegada falsa (semi false grip): a mão entra mais por cima da barra, com o pulso um pouco dobrado e a parte de baixo da palma a apoiar na barra, não só os dedos. Quanto mais perto da pegada falsa, menos o pulso tem de rodar na passagem para o dip do muscle-up. Magnésio líquido antes de cada série.',
-      'Nas primeiras semanas é normal puxares um pouco mais baixo e a pegada cansar mais depressa. Se o pulso ou o cotovelo doerem, volta à pegada normal nesse dia.',
-      'Começa parado, com os braços esticados: ombros para baixo, pernas juntas, pés um pouco à frente e glúteos apertados. Sem balanço.',
-      'Puxa com toda a força e sem parar, a levar a barra para a barriga: tenta «dobrar a barra», com os cotovelos à frente do corpo a apertar um para o outro.',
-      'Ao subir, inclina o corpo todo para trás, para ser o peito a chegar à barra (não atires só a cabeça para trás).',
-      'Desce controlado até aos braços esticados e faz a seguinte do zero. Se uma rep sair lenta ou mais baixa, a série acabou. Descansa 2 a 3 min entre séries.',
+      'Arranque com os braços quase esticados: não dobres logo os cotovelos. Primeiro empurra a barra para a frente e para baixo com as dorsais, como nos straight-arm pulldowns, até sentires o corpo a ir para trás. Só depois dobras os braços.',
+      'Ombros e puxão num só estalo: as omoplatas descem e o puxão começa no mesmo instante, sem pausa entre os dois. É no início que se ganha a velocidade.',
+      'Segundo puxão: quando a barra passa pelos olhos, muda de direção. Deixa de puxar para baixo e traz a barra ao corpo, como numa remada, com os cotovelos a passar da frente para trás das costelas. É aqui que a rep costuma morrer: acelera outra vez.',
+      'No topo, ancas para a barra: não te sentes no ar. Glúteos apertados e corpo numa linha, do peito aos pés.',
+      'Teste da explosão: no topo, as mãos devem ficar leves por um instante. Se ainda estás a fazer força para subir, foi uma rep de força e não de explosão.',
+      'Cada rep como se fosse a primeira: larga a barra 10 a 15 s entre reps, seca as mãos e monta-te outra vez. Se mesmo assim uma sair mais baixa, acaba a série.',
+      'Mede a altura: usa a t-shirt como régua (gola, meio do peito, fundo do peito) e escreve nas notas onde tocou a melhor rep. Se não passas da gola, põe uma banda leve nos dois pés e mantém o alvo.',
+      'Filma de lado, em câmara lenta, e vê duas coisas no topo: os cotovelos passaram para trás das costas? A barra toca no corpo ou fica à frente da cara?',
+      'Se o pulso ou o cotovelo doerem, volta à pegada normal nesse dia.',
     ],
   },
   waist_pull: {
@@ -524,7 +527,7 @@ export const RECOVERY = {
   ],
 };
 
-export const APP_VERSION = '1.55.2';
+export const APP_VERSION = '1.55.3';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
