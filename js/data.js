@@ -527,7 +527,7 @@ export const RECOVERY = {
   ],
 };
 
-export const APP_VERSION = '1.55.3';
+export const APP_VERSION = '1.55.4';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
@@ -553,8 +553,9 @@ export const BENCH_TARGET = { slot: 'A_bench', w: 80, reps: 3, rpe: 9, triggerW:
 // fallback: peso se o aquecimento sair pesado ou o cotovelo doer.
 // 08/12: depois dos 80 × 3, o Pedro quer subir já 2,5 kg no Supera A seguinte (82,5 × 3).
 // 10/12: depois dos 70 × 8 rápidos (a 8.ª rep subiu em 1,2 s), o Pedro quer tentar 72,5 × 8 no Supera B seguinte.
-export const BENCH_NEXT_VOLUME = { slot: 'B_bench', from: '2026-12-11', until: '2026-12-31', w: 72.5, reps: 8,
-  note: 'Hoje tentas 72,5 kg × 8 (pediste tu, depois dos 70 × 8 de 10/12). Vai às 8 enquanto a última rep não encravar e o RPE não passar de 9. Nas séries seguintes, se as reps caírem para 6 ou 7, está ótimo: regista o que fizeres.' };
+// 31/12: o Pedro quer 75 × 8 no Supera B seguinte (depois dos 90 × 1 e dos 75 × 5 com RPE 8 a 8,5 de 29/12).
+export const BENCH_NEXT_VOLUME = { slot: 'B_bench', from: '2026-12-31', until: '2027-01-14', w: 75, reps: 8,
+  note: 'Hoje são 75 kg × 8, a teu pedido. Pede a alguém para te ver nas últimas reps da 1.ª série. Para quando achares que a rep seguinte já não sobe: se as séries seguintes ficarem em 6 ou 7, está ótimo. Regista o que fizeres e o RPE. Se o cotovelo ou o pulso passar de 3 em 10, baixa o peso.' };
 // 15/12: o Pedro quer tentar 85 × 3 no Supera A da próxima semana (depois dos 82,5 × 3 com RPE 9 a 14/12)
 // 21/12: 85 × 3 com RPE 9 feito. O Pedro quer tentar 90 kg × 1 num Supera A antes do fim do ano
 // 26/12: regra do pulso, combinada com o Pedro: nos 82,5 kg × 1, desconforto até `wrist` em 10, faz os 90; acima disso não faz nesse
