@@ -517,17 +517,7 @@ export const PLAN_TYPES = [
   { value: 'descanso', label: 'Descanso' },
 ];
 
-// Recuperação ativa nos dias livres (26/12, combinada com o Pedro). Leve de propósito: não pode virar um quinto treino
-export const RECOVERY = {
-  perWeek: 2,
-  rule: 'Num ou dois dias livres por semana. Esforço 3 em 10, sem pull-ups, hangs nem curls: tens de acabar mais fresco do que começaste.',
-  options: [
-    { id: 'casa', label: 'Em casa', items: ['Caminhada de 20 a 30 minutos.', 'Floor press (bench press deitado no chão): 5×10 com os dumbbells de 4 kg, palmas viradas uma para a outra.'] },
-    { id: 'gym', label: 'No gym', items: ['20 a 30 minutos de bicicleta ou passadeira, devagar.', 'Se quiseres, máquinas muito leves, longe do limite.'] },
-  ],
-};
-
-export const APP_VERSION = '1.55.4';
+export const APP_VERSION = '1.55.5';
 
 export const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
@@ -775,7 +765,6 @@ export const GUIDE = [
     body: `
 <p>Dormir 7 a 9 horas pesa tanto como o treino. É a dormir que recuperas e ficas mais forte.</p>
 <p>Um <strong>deload</strong> é uma semana mais leve: menos séries e cerca de 10% menos peso, com a mesma técnica. A app sugere um a cada 6 semanas, ou mais cedo se o teu supino estagnar. Depois do deload costumas voltar mais forte. Nos gráficos do Progresso os treinos de deload aparecem assinalados, mas não contam para o 1RM estimado nem fazem descer a linha.</p>
-<p><strong>Recuperação ativa:</strong> num ou dois dias livres por semana, mexe-te um pouco em vez de ficares parado. Põe o sangue a circular e tira a rigidez, sem cansar. Em casa, uma caminhada de 20 a 30 minutos e floor press (bench press deitado no chão) com os dumbbells de 4 kg, 5×10. No gym, bicicleta ou passadeira devagar e máquinas muito leves. Sempre a esforço 3 em 10 e sem pull-ups, hangs nem curls, para os cotovelos e os pulsos descansarem. Se acabares cansado, foi demais. Aparece no Hoje nos dias livres e não conta como treino.</p>
 <p>Corrida: compatível com o plano, mas evita correr forte na véspera do dia A e, se a balança não subir, reduz primeiro a corrida.</p>`,
   },
   {

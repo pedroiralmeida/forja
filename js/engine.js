@@ -2247,12 +2247,6 @@ export function habitsFor(iso) {
   return get('habits', iso) || { date: iso, protein: 0, creatine: false, sleep: null, shake: false };
 }
 
-// Dias da semana de iso em que marcaste recuperação ativa (habits.recovery: 'casa' ou 'gym'). Não conta como treino
-export function recoveryDays(iso = todayISO()) {
-  const from = weekStart(iso);
-  return Array.from({ length: 7 }, (_, i) => addDays(from, i)).filter((d) => habitsFor(d).recovery);
-}
-
 // Sono em 3 níveis: menos de 7 h, entre 7 e 8 h, 8 h ou mais. Vem do botão do Hoje (sleepBand)
 // ou das horas registadas em Corpo.
 export const SLEEP_BANDS = [
